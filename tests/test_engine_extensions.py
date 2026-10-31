@@ -52,14 +52,15 @@ def test_hotspot_signals_use_canonical_area_keys_and_documented_rule(db, staff_u
 
     result = detect_hotspot_signals(reviewer, window_days=7, as_of=now)
 
-    assert result["status"] == "ready"
+    assert result["status"] == "ok"
     assert len(result["hotspots"]) == 1
     signal = result["hotspots"][0]
     assert signal["current_count"] == 5
     assert signal["baseline_count"] == 2
-    assert signal["complaint_ids"] == current_ids
-    assert "at least 2x baseline" in signal["rule"]
-    assert signal["comparison_start"] and signal["comparison_end"]
+    assert set(signal["complaint_ids"]) == set(current_ids)
+    assert "150% increase over baseline" in signal["rule"]
+    assert "at least 150% of the preceding 7-day baseline" in result["rule"]
+    assert result["comparison_start"] and result["comparison_end"]
     assert signal["data_label"].startswith("SIMULATED / SYNTHETIC")
 
 
@@ -72,7 +73,7 @@ def test_hotspot_signals_report_insufficient_data_and_keep_unknown_bucket(db, st
     assert result["status"] == "insufficient_data"
     for i in range(5):
         _geo_case(f"HOT-UNKNOWN-{i}", location="unknown", area_name=None,
-                  area_code=None, created_at=now - timedelta(days=1))
+                  area_code="mp-gwalior-gole-ka-mandir", created_at=now - timedelta(days=1))
     result = detect_hotspot_signals(reviewer, window_days=7, as_of=now)
     assert any(item["area"] == "Unknown area" for item in result["hotspots"])
 

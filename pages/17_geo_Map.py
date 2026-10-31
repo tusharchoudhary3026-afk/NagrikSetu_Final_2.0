@@ -117,5 +117,5 @@ if area_counts:
             for area, count in sorted(area_counts.items(), key=lambda item: item[0].casefold())
         ],
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )

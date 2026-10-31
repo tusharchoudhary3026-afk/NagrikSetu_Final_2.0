@@ -5,6 +5,7 @@ import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import pandas as pd
 from core.config import COMPLAINTS, ROOT
+from core.privacy import safe_csv_cell
 from core import router_baseline, splitter
 from core.verify_split import verify_split_leakage, verify_frozen_test_split
 
@@ -37,7 +38,8 @@ def run(split="test", save_failures=False):
     out = pd.DataFrame(rows)
     if save_failures:
         fails = out[out.outcome != "correct"]
-        fails.to_csv(ROOT / "docs" / "baseline_failures.csv", index=False, encoding="utf-8-sig")
+        fails.apply(lambda column: column.map(safe_csv_cell)).to_csv(
+            ROOT / "docs" / "baseline_failures.csv", index=False, encoding="utf-8-sig")
     return out
 
 

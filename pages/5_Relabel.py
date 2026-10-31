@@ -48,6 +48,7 @@ import streamlit as st
 from core.config import ROOT, SIM_LABEL
 from core.ui import apply_demo_style, render_hero
 from core.ui import require_permission
+from core.privacy import safe_csv_cell
 
 SHEET = ROOT / "data" / "relabel_sheet.csv"
 require_permission("can_review")
@@ -93,5 +94,6 @@ if st.button("Save and next"):
     else:
         i = sheet.index[sheet["row_no"] == n][0]
         sheet.loc[i, ["your_label", "notes", "labeller"]] = [OPTIONS[choice], note, who.strip()]
-        sheet.to_csv(SHEET, index=False, encoding="utf-8-sig")
+        safe_sheet = sheet.apply(lambda column: column.map(safe_csv_cell))
+        safe_sheet.to_csv(SHEET, index=False, encoding="utf-8-sig")
         st.rerun()

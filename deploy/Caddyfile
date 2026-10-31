@@ -1,0 +1,26 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	request_body {
+		max_size 6MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Content-Security-Policy-Report-Only "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+		-Server
+	}
+	@dotfiles path_regexp dotfiles (?i)(^|/)\.[^/]+(/|$)
+	@sensitive path_regexp sensitive (?i)(^|/)[^/]+\.(env|db|sqlite3?|csv|py|toml)($|/)
+	respond @dotfiles 404
+	respond @sensitive 404
+	reverse_proxy app:8501 {
+		transport http {
+			read_timeout 24h
+			write_timeout 24h
+		}
+	}
+}

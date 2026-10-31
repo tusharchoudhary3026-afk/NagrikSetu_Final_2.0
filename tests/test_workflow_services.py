@@ -248,7 +248,7 @@ def test_challenge_resolution_is_audited_and_reason_required(db, staff_user):
     row = fetch_all("SELECT * FROM challenges WHERE id=?", (challenge_id,))[0]
     assert (row["status"], row["resolved_by"], row["resolution"]) == (
         "resolved", "reviewer", "Electrical team confirmed")
-    assert [e["event_type"] for e in history(cid)] == ["challenge", "challenge_resolved", "edit"]
+    assert [e["event_type"] for e in history(cid, actor_user=reviewer)] == ["challenge", "challenge_resolved", "edit"]
 
 
 def test_duplicate_open_challenges_are_rejected(db):
@@ -260,11 +260,12 @@ def test_duplicate_open_challenges_are_rejected(db):
         create_challenge(cid, "citizen", "Duplicate request", citizen_user_id=resident["id"])
 
 
-def test_reassignment_analytics_use_transfer_events_and_correct_timestamp_column(db):
+def test_reassignment_analytics_use_transfer_events_and_correct_timestamp_column(db, staff_user):
     cid = complaint("Pothole", "CASE-A")
     log_event(cid, "suggested", "system", suggested_dept="Roads Dept")
+    reviewer = staff_user("reviewer")
     log_event(cid, "transfer", "reviewer", suggested_dept="Roads Dept", final_dept="Drainage Dept",
-              reason="Overlapping responsibility", reason_code="overlapping_ownership")
+              reason="Overlapping responsibility", reason_code="overlapping_ownership", actor_user=reviewer)
     summary = get_reassignment_breakdown()
     assert summary["total"] == 1
     assert summary["by_reason"]["overlapping_ownership"]["count"] == 1
@@ -312,8 +313,11 @@ def test_privacy_masks_name_phone_and_email():
 
 
 def test_audit_export_masks_contacts_and_enforces_read_access(db, staff_user):
-    cid = complaint("Streetlight", "CASE-AUDIT")
-    log_event(cid, "challenge", "citizen", reason="Contact Ravi Kumar at +91 9876543210")
+    resident = auth.register_user("privacy-resident@example.test", "Resident", "Secure!River72",
+                                  password_confirm="Secure!River72")
+    cid = complaint("Streetlight", "CASE-AUDIT", submitted_by=resident["id"])
+    create_challenge(cid, "citizen", "Contact Ravi Kumar at +91 9876543210",
+                     citizen_user_id=resident["id"], actor_email=resident["email"])
     with pytest.raises(PermissionError):
         generate_audit_export("operator")
     auditor = staff_user("auditor")
@@ -376,7 +380,7 @@ def test_split_confirmation_and_merge_back_keep_original_child_history(db, staff
     assert merge_back(cid, "reviewer", "Reviewed and merged the split back", actor_user=reviewer) == 2
     assert fetch_all("SELECT is_active FROM complaints WHERE id IN (?,?) ORDER BY id", tuple(ids)) == [
         {"is_active": 0}, {"is_active": 0}]
-    assert [event["event_type"] for event in history(cid)] == ["split_confirmed", "split_merged_back"]
+    assert [event["event_type"] for event in history(cid, actor_user=reviewer)] == ["split_confirmed", "split_merged_back"]
 
 
 def test_only_reviewer_can_confirm_compound_split(db):

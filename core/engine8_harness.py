@@ -6,7 +6,7 @@
 import json
 import math
 import pandas as pd
-from core import router_baseline, router_ml, splitter, ownership
+from core import router_baseline, router_ml
 from core.config import COMPLAINTS
 from core.verify_split import verify_split_leakage, verify_frozen_test_split
 

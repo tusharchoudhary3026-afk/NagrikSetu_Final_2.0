@@ -1,6 +1,7 @@
 """Private photo storage. Images are retained as evidence and are never analyzed."""
 import uuid
 import os
+import warnings
 from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps
@@ -19,6 +20,8 @@ _ENCRYPTED_HEADER = b"NF01"
 ATTACHMENT_DIR = ROOT / "data" / "uploads"
 MAX_FILE_SIZE_MB = 5
 MAX_ATTACHMENTS_PER_COMPLAINT = 3
+MAX_IMAGE_PIXELS = 25_000_000
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 _FORMATS = {
     ".jpg": ("image/jpeg", "JPEG", lambda data: data.startswith(b"\xff\xd8\xff")),
     ".jpeg": ("image/jpeg", "JPEG", lambda data: data.startswith(b"\xff\xd8\xff")),
@@ -46,13 +49,19 @@ def _prepare(uploaded_file):
     if not signature_ok(data):
         raise ValueError("File contents do not match the selected image type.")
     try:
-        image = Image.open(BytesIO(data))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            image = Image.open(BytesIO(data))
         image_format = image.format
+        if image.width * image.height > MAX_IMAGE_PIXELS:
+            raise ValueError("Photo dimensions are too large.")
         image.verify()
-        image = Image.open(BytesIO(data))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            image = Image.open(BytesIO(data))
         if image_format != expected_format:
             raise ValueError("File contents do not match the selected image type.")
-        if image.width * image.height > 25_000_000:
+        if image.width * image.height > MAX_IMAGE_PIXELS:
             raise ValueError("Photo dimensions are too large.")
         image = ImageOps.exif_transpose(image)
         if suffix in {".jpg", ".jpeg"} and image.mode not in {"RGB", "L"}:
@@ -61,6 +70,7 @@ def _prepare(uploaded_file):
             image = image.convert("RGBA")
         if suffix == ".webp" and image.mode not in {"RGB", "RGBA"}:
             image = image.convert("RGBA")
+        image.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
         clean = Image.new(image.mode, image.size)
         clean.paste(image)
         output = BytesIO()
@@ -68,6 +78,8 @@ def _prepare(uploaded_file):
         data = output.getvalue()
     except ValueError:
         raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise ValueError("Photo dimensions are too large.") from exc
     except Exception as exc:
         raise ValueError("The uploaded file is not a valid PNG, JPG, JPEG, or WEBP image.") from exc
     if len(data) > MAX_FILE_SIZE_MB * 1024 * 1024:

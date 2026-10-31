@@ -7,11 +7,10 @@ import pandas as pd
 
 from . import db as dbm
 from .auth import (begin_staff_registration, register_user,
-                  verify_permission, verify_staff_registration)
+                  verify_staff_registration)
 from .challenges import create_challenge, resolve_challenge
 from .config import COMPLAINTS
 from .db import init_db, insert_complaint, insert_suggestion
-from .duplicates import find_candidates
 from .intake import clarification_question, detect_language, process
 from .router_baseline import route
 from .safety import flag_safety

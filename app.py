@@ -8,12 +8,10 @@ from core.auth import (LoginLockedError, authenticate_identifier, begin_public_p
                        begin_staff_registration, get_active_user, get_user_by_email,
                        oidc_available, register_user, refresh_session, resend_public_phone_otp,
                        resend_staff_email_code, start_session, verify_public_phone_registration,
-                       verify_staff_registration, staff_directory_preview)
+                       verify_staff_registration)
 from core.auth import verify_permission
 from core.db import init_db
 from core.config import feature_enabled
-from core.geo_ui import render_geography_picker
-from core.geo import configure_staff_location, sync_allowlisted_assignments
 from core.password_policy import score_password
 from core.ui import apply_demo_style, render_userbar
 
@@ -219,7 +217,7 @@ else:
             st.rerun()
         google_pending = st.session_state.get("google_pending_profile")
         if google_pending:
-            st.subheader("Finish public account setup")
+            st.title("Finish public account setup")
             st.caption(f"Google account: {google_pending['email']} · Google sign-in is only available for public accounts.")
             with st.form("google_profile"):
                 google_name = st.text_input("Your display name", value=google_pending["name"])
@@ -234,6 +232,8 @@ else:
                 except ValueError as exc:
                     st.error(str(exc))
         else:
+            st.title("Sign in to NagrikSetu" if login_view == "signin"
+                     else "Create a NagrikSetu account")
             auth_signin_col, auth_signup_col = st.columns(2, gap="medium")
             if auth_signin_col.button(
                 "Sign in", type="primary" if login_view == "signin" else "secondary",
@@ -291,7 +291,9 @@ else:
                     password_report = score_password(
                         citizen_password, email=citizen_identifier if public_method == "Email" else None,
                         name=citizen_name, phone=citizen_identifier if public_method == "Mobile number" else None)
-                    st.progress(password_report["score"] / 4, text=f"Password strength · {password_report['score']}/4")
+                    strength_status = "Meets all checks" if password_report["accepted"] else "Needs changes"
+                    st.progress(password_report["score"] / 4,
+                                text=f"Password strength · {password_report['score']}/4 · {strength_status}")
                     for suggestion in password_report["suggestions"]:
                         st.caption(suggestion)
                     if st.button("Create public account", type="primary", width="stretch", key="create-public-account"):
@@ -336,17 +338,13 @@ else:
                 else:
                     st.caption("Staff roles and departments come only from the protected directory. An email code verifies this demo registration; it does not prove real employment.")
                     staff_email = st.text_input("Staff email address", key="staff-register-email", autocomplete="email")
-                    staff_preview = staff_directory_preview(staff_email)
-                    if staff_preview:
-                        st.caption(f"Directory record · {staff_preview['full_name']} · {staff_preview['role'].title()} · {staff_preview['department']} · SYNTHETIC")
-                    else:
-                        st.caption("Enter an active, unregistered address from the synthetic staff directory.")
+                    st.caption("If eligible, the protected directory verifies the address privately during registration.")
                     staff_password = st.text_input("Create password", type="password", key="staff-register-password")
                     staff_confirm = st.text_input("Confirm password", type="password", key="staff-register-confirm")
-                    staff_report = score_password(
-                        staff_password, email=staff_email,
-                        name=staff_preview["full_name"] if staff_preview else None)
-                    st.progress(staff_report["score"] / 4, text=f"Password strength · {staff_report['score']}/4")
+                    staff_report = score_password(staff_password, email=staff_email)
+                    strength_status = "Meets all checks" if staff_report["accepted"] else "Needs changes"
+                    st.progress(staff_report["score"] / 4,
+                                text=f"Password strength · {staff_report['score']}/4 · {strength_status}")
                     for suggestion in staff_report["suggestions"]:
                         st.caption(suggestion)
                     pending_staff = st.session_state.get("staff_registration_pending")
@@ -433,7 +431,7 @@ if user:
     color: white !important;
 }
 </style>
-<a href="https://mail.google.com/mail/?view=cm&fs=1&to=aarohigupta2124@gmail.com&su=NyayaFlow%20Support%20Inquiry" target="_blank" class="floating-contact-btn">
+<a href="https://mail.google.com/mail/?view=cm&fs=1&to=aarohigupta2124@gmail.com&su=NagrikSetu%20Support%20Inquiry" target="_blank" class="floating-contact-btn">
     💬 Contact Us (Gmail)
 </a>
     """, unsafe_allow_html=True)

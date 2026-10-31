@@ -12,14 +12,12 @@ from core.db import init_db, insert_public_submission
 from core.intake import normalize_location
 from core.privacy import mask_text
 from core.safety import assess_safety
-from core.explanation import generate_grounded_explanation
 from core.security import attachment_encryption_status
 from core.ui import apply_demo_style, render_hero
 from core.geo import known_area_for_location, partial_geography_names
 from core.geo_ui import render_geography_picker
 from core.speech import validate_transcript_submission
 from core.sarvam_speech import sarvam_configured, transcribe_audio
-from core.suggestions import selected_department
 
 
 class _StoredUpload:
@@ -183,59 +181,18 @@ with st.container(border=True, key="public-complaint-form"):
                     if key not in st.session_state:
                         st.session_state[key] = part["issue"] if part["issue"] in issue_options else "unknown"
                     st.selectbox("Issue category", issue_options, key=key)
-                    route = part["suggestion"]
-                    if route["abstained"]:
-                        if part.get("ownership_conflicts"):
-                            st.warning("Possible ownership conflict · manual staff review required; no department is selected automatically.")
-                        else:
-                            st.warning("No supported department suggestion for this issue; staff review is needed.")
-                    else:
-                        dept = selected_department(route)
-                        evidence = route["evidence"].get(dept, [])
-                        st.write(f"Department suggestion: **{dept}** · evidence in this text: {evidence}")
-                        try:
-                            explanation = generate_grounded_explanation(part["text"], dept)
-                            st.caption(f"Responsibility source: {explanation['rule_source']} · "
-                                       f"{explanation['verification']}")
-                        except ValueError as exc:
-                            st.caption(f"No responsibility-table explanation matched: {exc}")
-                    part_safety = assess_safety(part["text"])
-                    if part_safety["safety_flag"]:
-                        st.warning(f"Issue safety suggestion: {part_safety['severity'].replace('_', ' ').title()} · "
-                                   f"evidence: {part_safety['evidence']}")
-                    for overlap in part.get("ownership_conflicts", []):
-                        st.warning(f"Possible ownership overlap: {overlap['owner']} / {overlap['overlap_owner']} · "
-                                   f"{overlap['verification']} · {overlap['source']}")
         else:
             issue = st.selectbox("Issue category", issue_options, key="public-preview-issue")
         corrected_location = st.text_input("Street or nearby landmark", key="public-preview-location",
                                            help="Leave blank if you do not know the location.")
         action = st.selectbox("Requested action", action_options, key="public-preview-action")
-        st.caption(f"Detected language: {rec['language']} · channel: {rec['channel']}")
-        st.caption(f"Missing information: {rec.get('missing_fields') or 'None recorded'}")
         question = intake.clarification_question(rec)
         if question:
             st.info(f"One helpful detail for staff: {question}")
-        if not preview["split"]["is_compound"] and preview["route"]["abstained"]:
-            st.warning("No supported route was found. This case will wait in the human review queue.")
-        elif not preview["split"]["is_compound"]:
-            st.markdown("**Routing suggestions · recommendation only**")
-            for suggestion in preview["route"]["top3"]:
-                evidence = preview["route"]["evidence"].get(suggestion["dept"], [])
-                st.write(f"{suggestion['dept']} · evidence: {evidence}")
-        elif preview["split"]["parts"]:
-            st.info("The complete complaint stays unassigned until staff confirms or edits the proposed split. Per-issue routes are recommendations only.")
+        if preview["split"]["is_compound"] and preview["split"]["parts"]:
+            st.info("Staff will review the proposed sub-issues before any routing decision.")
         elif not preview["split"]["parts"]:
-            st.info(preview["split"]["note"] + ". The original complaint will remain intact for staff review.")
-            for overlap in preview["split"].get("ownership_conflicts", []):
-                st.warning(f"Possible ownership overlap: {overlap['owner']} / {overlap['overlap_owner']} · "
-                           f"{overlap['verification']} · {overlap['source']}")
-        if preview["safety"]["safety_flag"]:
-            assessment = preview["safety"]
-            st.warning(f"Safety triage suggestion: {assessment['severity'].replace('_', ' ').title()} · "
-                       f"{assessment['risk_score']}/100. Staff must review; this does not certify safety.")
-            st.write({"Possible hazard categories": assessment["hazard_categories"],
-                      "Matched words": assessment["evidence"], "Rule IDs": assessment["rule_ids"]})
+            st.info("The complaint will remain intact for staff review.")
         confirmed = st.checkbox("I reviewed the extracted details and confirm they are ready to submit.",
                                 key="public-preview-confirmed")
         confirm_col, edit_col = st.columns(2)

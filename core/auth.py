@@ -2,7 +2,6 @@
 import csv
 import hashlib
 import hmac
-import json
 import os
 import re
 import secrets
@@ -48,6 +47,9 @@ _OTP_MAX_ATTEMPTS = 5
 _OTP_TTL_MINUTES = 10
 _OTP_COOLDOWN_SECONDS = 30
 _OLD_ROLES = {"operator", "reviewer", "auditor"}
+# Demo-only identifier hashing uses fresh process entropy when no deployment
+# secret is configured. Production requires a persistent host-provided secret.
+_PROCESS_AUTH_SECRET = secrets.token_bytes(32)
 
 
 class LoginLockedError(ValueError):
@@ -148,8 +150,10 @@ def require_role(required_role: str) -> dict:
 
     user = require_login()
     if not role_allowed(user, required_role):
-        st.warning(f"This page is for {required_role} users. Your account is {user['role']}.")
-        st.page_link("pages/0_Home.py", label="Return to your interface", icon="🏠")
+        # Direct/stale URLs can point at a page that is not part of the
+        # authenticated user's role-specific navigation. Send them back to the
+        # role-aware home page immediately instead of leaving them on a dead end.
+        st.switch_page("pages/0_Home.py")
         st.stop()
     return user
 
@@ -209,7 +213,7 @@ def register_user(email: str, name: str, password: str | None, *,
         raise ValueError("Unsupported sign-in provider.")
     if _staff_record(email):
         _auth_event("registration", email, "reserved_staff_address")
-        raise ValueError("This address is reserved for staff registration")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     if phone:
         phone = normalize_indian_phone(phone)
         raise ValueError("Mobile registration requires phone verification. Use the phone verification flow.")
@@ -232,7 +236,7 @@ def register_user(email: str, name: str, password: str | None, *,
         _auth_event("registration", email, "success", "public")
     except sqlite3.IntegrityError as exc:
         conn.rollback()
-        raise ValueError("An account with this email already exists. Sign in instead.") from exc
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.") from exc
     finally:
         conn.close()
     return {"id": user_id, "email": email, "name": name, "role": "public",
@@ -294,7 +298,7 @@ def auth_secret() -> bytes:
     if configured:
         return configured.encode("utf-8")
     if demo_mode():
-        return b"nagriksetu-demo-only-secret-change-before-deployment"
+        return _PROCESS_AUTH_SECRET
     raise RuntimeError("NAGRIKSETU_AUTH_SECRET is required when DEMO MODE is disabled.")
 
 
@@ -331,17 +335,6 @@ def _staff_record(email: str):
         return None
     rows = fetch_all("SELECT * FROM staff_directory WHERE staff_email=?", (normalized,))
     return rows[0] if rows else None
-
-
-def staff_directory_preview(email: str) -> dict | None:
-    """Return only an eligible synthetic staff record for the registration screen."""
-    try:
-        row = _staff_record(email)
-    except ValueError:
-        return None
-    if not row or row["status"] != "active" or row["registered"]:
-        return None
-    return {key: row[key] for key in ("full_name", "role", "department")}
 
 
 def send_email_code(email: str, code: str) -> dict:
@@ -416,13 +409,13 @@ def begin_staff_registration(email: str, name: str, password: str, password_conf
     staff = _staff_record(normalized)
     if not staff:
         _auth_event("registration", normalized, "staff_not_allowlisted")
-        raise ValueError("This address is not listed for staff registration.")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     if staff["status"] != "active":
         _auth_event("registration", normalized, "staff_disabled", staff["role"])
-        raise ValueError("This staff registration is disabled.")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     if staff["registered"]:
         _auth_event("registration", normalized, "staff_already_registered", staff["role"])
-        raise ValueError("This staff account is already registered.")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     # Display names, like role and department, are sourced from the pseudo directory.
     clean_name = _clean_text(staff["full_name"], max_length=120, label="name")
     if password != password_confirm:
@@ -435,11 +428,11 @@ def resend_staff_email_code(email: str, *, code: str | None = None) -> dict:
     normalized = validate_email(email)
     staff = _staff_record(normalized)
     if not staff or staff["status"] != "active" or staff["registered"]:
-        raise ValueError("This staff account is not eligible for registration.")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     rows = fetch_all("SELECT account_name,password_hash FROM verification_challenges WHERE purpose='staff_email' "
                      "AND identifier_hash=? ORDER BY id DESC LIMIT 1", (identifier_hash(normalized),))
     if not rows:
-        raise ValueError("Start staff registration before requesting a new code.")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     return _request_challenge("staff_email", normalized, rows[0]["account_name"], rows[0]["password_hash"], code=code)
 
 
@@ -488,7 +481,7 @@ def verify_staff_registration(email: str, code: str) -> dict:
         staff = conn.execute("SELECT * FROM staff_directory WHERE staff_email=?", (normalized,)).fetchone()
         if not staff or staff["status"] != "active" or staff["registered"]:
             conn.rollback()
-            raise ValueError("This staff record is no longer eligible for registration.")
+            raise ValueError("Unable to complete registration with these details. Review the information and try again.")
         try:
             cursor = conn.execute("INSERT INTO users(email,name,password_hash,auth_provider,role,department) "
                                   "VALUES(?,?,?,'password',?,?)",
@@ -496,11 +489,11 @@ def verify_staff_registration(email: str, code: str) -> dict:
                                    staff["role"], staff["department"]))
         except sqlite3.IntegrityError as exc:
             conn.rollback()
-            raise ValueError("This staff account is already registered.") from exc
+            raise ValueError("Unable to complete registration with these details. Review the information and try again.") from exc
         conn.execute("UPDATE staff_directory SET registered=1 WHERE id=? AND registered=0", (staff["id"],))
         if conn.execute("SELECT changes()").fetchone()[0] != 1:
             conn.rollback()
-            raise ValueError("This staff account is already registered.")
+            raise ValueError("Unable to complete registration with these details. Review the information and try again.")
         conn.execute("UPDATE verification_challenges SET consumed_at=? WHERE id=?",
                      (datetime.now(timezone.utc).isoformat(), challenge["id"]))
         conn.commit()
@@ -526,18 +519,18 @@ def begin_public_phone_registration(phone: str, name: str, password: str, passwo
         raise ValueError("Passwords do not match.")
     validate_password(password, name=clean_name, phone=normalized)
     if fetch_all("SELECT 1 FROM users WHERE phone=?", (normalized,)):
-        raise ValueError("An account with this mobile number already exists.")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     return _request_challenge("public_phone", normalized, clean_name, hash_password(password), code=code)
 
 
 def resend_public_phone_otp(phone: str, *, code: str | None = None) -> dict:
     normalized = normalize_indian_phone(phone)
     if fetch_all("SELECT 1 FROM users WHERE phone=?", (normalized,)):
-        raise ValueError("This mobile number already has a registered account.")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     rows = fetch_all("SELECT account_name,password_hash FROM verification_challenges WHERE purpose='public_phone' "
                      "AND identifier_hash=? ORDER BY id DESC LIMIT 1", (identifier_hash(normalized),))
     if not rows:
-        raise ValueError("Start mobile registration before requesting an OTP.")
+        raise ValueError("Unable to complete registration with these details. Review the information and try again.")
     return _request_challenge("public_phone", normalized, rows[0]["account_name"], rows[0]["password_hash"], code=code)
 
 
@@ -554,7 +547,7 @@ def verify_public_phone_registration(phone: str, code: str) -> dict:
                                   (placeholder_email, challenge["account_name"], challenge["password_hash"], normalized))
         except sqlite3.IntegrityError as exc:
             conn.rollback()
-            raise ValueError("An account with this mobile number already exists.") from exc
+            raise ValueError("Unable to complete registration with these details. Review the information and try again.") from exc
         conn.execute("UPDATE verification_challenges SET consumed_at=? WHERE id=?",
                      (datetime.now(timezone.utc).isoformat(), challenge["id"]))
         conn.commit()

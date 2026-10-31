@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.venv
+.venv-run
+__pycache__
+*.pyc
+.pytest_cache
+.tmp
+_pytest_tmp_select_area
+db/*.db
+db/*.sqlite*
+data/uploads
+data/attachments

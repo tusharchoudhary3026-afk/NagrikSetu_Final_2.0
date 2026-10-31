@@ -8,6 +8,16 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from core.staff_dashboard import list_staff_cases
+from core.config import SIM_LABEL
+
+
+def _area_label(row):
+    """Use a neutral label for stored unknown-area sentinels."""
+    for value in (row.get("area_name"), row.get("location")):
+        label = str(value or "").strip()
+        if label and label.casefold() not in {"unknown", "unknown area"}:
+            return label
+    return "Unknown area"
 
 
 def detect_hotspot_signals(
@@ -46,10 +56,11 @@ def detect_hotspot_signals(
     comparison_start = current_start - timedelta(days=window_days)
     comparison_end = current_start
 
-    data_label = "Operational simulation data · Synthetic baseline"
+    data_label = SIM_LABEL
     rule_desc = (
-        f"Flagged if current window count >= {min_count_threshold} and exceeds preceding "
-        f"{window_days}-day baseline by >= {int(surge_multiplier * 100)}% (or new cluster appearance)"
+        f"Flagged if current window count >= {min_count_threshold} and is at least "
+        f"{int(surge_multiplier * 100)}% of the preceding {window_days}-day baseline "
+        "(or a new cluster appears)"
     )
 
     if not cases:
@@ -75,9 +86,7 @@ def detect_hotspot_signals(
     df = df.dropna(subset=["created_at_dt"])
 
     # Standardize area and category fields
-    df["area_clean"] = df.apply(
-        lambda r: r.get("area_name") or r.get("location") or "Unknown area", axis=1
-    )
+    df["area_clean"] = df.apply(_area_label, axis=1)
     df["category_clean"] = df.apply(
         lambda r: r.get("issue") or "Uncategorized", axis=1
     )

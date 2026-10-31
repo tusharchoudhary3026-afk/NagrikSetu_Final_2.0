@@ -1,0 +1,52 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NYAYAFLOW_DB_PATH: /runtime/db/nyayaflow.db
+      NYAYAFLOW_SEED_DEMO_STAFF: "0"
+      NAGRIKSETU_DEMO_MODE: "0"
+    volumes:
+      - nagriksetu_db:/runtime/db
+      - nagriksetu_uploads:/app/data/uploads
+    expose:
+      - "8501"
+    networks:
+      - private
+    read_only: true
+    tmpfs:
+      - /tmp:size=100m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to the public DNS hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    networks:
+      - private
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  private:
+    driver: bridge
+
+volumes:
+  nagriksetu_db:
+  nagriksetu_uploads:
+  caddy_data:
+  caddy_config:

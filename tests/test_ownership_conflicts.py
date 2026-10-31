@@ -61,7 +61,7 @@ def test_conflicted_case_is_visible_in_staff_manual_queue(db, staff_user):
     assert fetch_all("SELECT original_text FROM complaints WHERE id=?", (complaint_id,))[0]["original_text"] == text
 
 
-def test_public_compound_preview_explains_contested_pipeline_review(db):
+def test_public_compound_preview_hides_contested_pipeline_internals(db):
     from pathlib import Path
     from streamlit.testing.v1 import AppTest
     from core.auth import register_user
@@ -80,4 +80,8 @@ def test_public_compound_preview_explains_contested_pipeline_review(db):
 
     assert not portal.exception
     assert any("Possible separate issues" in item.value for item in portal.subheader)
-    assert any("manual staff review required" in item.value for item in portal.warning)
+    rendered = "\n".join(str(item.value) for elements in
+                          (portal.info, portal.warning, portal.markdown) for item in elements)
+    assert "ownership" not in rendered.casefold()
+    assert "overlap" not in rendered.casefold()
+    assert any("Staff will review the proposed sub-issues" in item.value for item in portal.info)

@@ -1,3 +1,5 @@
+from html import escape
+
 import json
 import streamlit as st
 from core.db import init_db, fetch_all
@@ -69,8 +71,8 @@ if not timeline:
 for e in timeline:
     stamp = next((str(e[k]) for k in e if any(s in k.lower() for s in ("time", "created", "_at", "ts"))), "")
     with st.container(border=True):
-        st.markdown(f"{ICON.get(e['event_type'], '•')} **{e['event_type']}** · {e['actor']} · "
-                    f"{e['case_id']} · {stamp}")
+        st.markdown(f"{ICON.get(e['event_type'], '•')} **{escape(str(e['event_type']))}** · "
+                    f"{escape(str(e['actor']))} · {escape(str(e['case_id']))} · {escape(str(stamp))}")
         bits = []
         if e.get("suggested_dept"): bits.append(f"suggested: {e['suggested_dept']}")
         if e.get("final_dept"): bits.append(f"final: {e['final_dept']}")
@@ -97,3 +99,4 @@ if ch:
 st.download_button("Download masked ledger audit report", generate_audit_export(
     user["role"], actor_user=user), file_name="nagriksetu-audit.json",
     mime="application/json")
+

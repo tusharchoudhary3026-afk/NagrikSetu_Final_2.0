@@ -5,7 +5,7 @@ import csv
 import sqlite3
 import unicodedata
 
-from .config import ROOT, SAFETY_TEST_CASES, SIM_LABEL
+from .config import ROOT, SAFETY_TEST_CASES
 
 RUBRIC_PATH = ROOT / "data" / "safety_rules.json"
 LEXICON_PATH = ROOT / "data" / "safety_lexicon.json"

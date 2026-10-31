@@ -254,7 +254,7 @@ def test_compound_parent_stays_unassigned_in_staff_case_until_split_confirmation
     portal.form_submit_button[0].click().run()
     assert not portal.exception
     assert portal.session_state["public_intake_preview"]["route"]["abstained"] is False
-    assert any("complete complaint stays unassigned" in item.value for item in portal.info)
+    assert any("Staff will review the proposed sub-issues" in item.value for item in portal.info)
 
     portal.checkbox(key="public-preview-confirmed").check().run()
     portal.button(key="public-preview-submit").click().run()

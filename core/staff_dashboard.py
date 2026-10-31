@@ -8,11 +8,11 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from .auth import STAFF_ROLES, get_active_user
-from .config import REASON_CODES
+from .config import REASON_CODES, feature_enabled
 from .db import fetch_all, get_conn
 from .geo import is_demo_citywide_user, is_geography_admin, scoped_complaints
 from .intake import normalize_location
-from .ownership import check_suggestions, detect_bounce, repeat_reassignment
+from .ownership import check_suggestions
 from .safety import assess_safety
 from .suggestions import selected_department
 
@@ -332,14 +332,32 @@ def perform_staff_action(user, complaint_id, action, *, note, reason_code=None, 
 
 def get_staff_case_detail(user, complaint_id):
     actor, case = _authorized_case(user, complaint_id)
-    complaint = fetch_all("SELECT * FROM complaints WHERE id=?", (complaint_id,))[0]
+    complaint_rows = fetch_all("SELECT * FROM complaints WHERE id=?", (complaint_id,))
+    if not complaint_rows:
+        raise ValueError("Complaint not found.")
+    complaint = complaint_rows[0]
     suggestion_rows = fetch_all("SELECT * FROM suggestions WHERE complaint_id=? ORDER BY id", (complaint_id,))
     evidence = []
     for suggestion in suggestion_rows:
+        # Keep an old or partially migrated suggestion from crashing the entire
+        # officer page. Routing evidence is informational; malformed optional
+        # evidence should render as empty while the complaint remains reviewable.
+        try:
+            top3 = json.loads(suggestion["top3"] or "[]")
+            if not isinstance(top3, list):
+                top3 = []
+        except (TypeError, ValueError):
+            top3 = []
+        try:
+            suggestion_evidence = json.loads(suggestion["evidence"] or "{}")
+            if not isinstance(suggestion_evidence, dict):
+                suggestion_evidence = {}
+        except (TypeError, ValueError):
+            suggestion_evidence = {}
         evidence.append({"method": suggestion["method"], "created_at": suggestion["created_at"],
                          "abstained": bool(suggestion["abstained"]),
-                         "top3": json.loads(suggestion["top3"] or "[]"),
-                         "evidence": json.loads(suggestion["evidence"] or "{}")})
+                         "top3": top3,
+                         "evidence": suggestion_evidence})
     suggestion_items = case["top3"]
     conflicts = check_suggestions([item.get("dept", "") for item in suggestion_items],
                                   complaint["original_text"])
@@ -361,7 +379,8 @@ def get_staff_case_detail(user, complaint_id):
     repeated = repeat_reassignment(case["history"])
     attachments = []
     from .auth import verify_permission
-    if verify_permission(actor["role"], "can_view_attachments"):
+    if (feature_enabled("photos")
+            and verify_permission(actor["role"], "can_view_attachments")):
         from .attachment import get_attachments
         attachments = get_attachments(complaint_id, actor["role"], actor_user=actor)
     return {"complaint": complaint, "status": case["status"], "sla": case["sla"],

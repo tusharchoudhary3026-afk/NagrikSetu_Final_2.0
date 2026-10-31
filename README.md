@@ -7,7 +7,7 @@ NagrikSetu is a human-reviewed civic grievance routing prototype. Its demo recor
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 # Optional voice transcription: create the ignored local environment file once.
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Replace SARVAM_API_KEY in .env with a valid key before starting the app.
@@ -72,3 +72,16 @@ The frozen test split is grouped by complaint family. Evaluation fits TF-IDF on 
 
 See [data/DATASET_CARD.md](data/DATASET_CARD.md) for dataset provenance and limitations.
 See [docs/AUTH_NOTES.md](docs/AUTH_NOTES.md) for the authentication implementation, simulated pieces, and roadmap.
+## Security and deployment
+
+Use `.env.example` only as a template; keep `.env` and `.streamlit/secrets.toml` out of
+Git. Runtime packages are pinned in `requirements.txt`; local test dependencies are in
+`requirements-dev.txt`. The app is a synthetic prototype and must not be presented as an
+official municipal service. See [SECURITY.md](SECURITY.md) for known limits and
+[DEPLOY.md](DEPLOY.md) for Streamlit Community Cloud and hardened container deployment.
+Community Cloud cannot apply the custom HTTP response headers configured in the proxy
+examples; use a VPS/container host for those controls.
+
+For one-time synthetic scanner fixtures, set `NAGRIKSETU_SCAN_PUBLIC_PASSWORD` and
+`NAGRIKSETU_SCAN_GOVERNMENT_PASSWORD` in the environment and run
+`python -m scripts.seed_scan_accounts`. Do not use this seed tool for real accounts.

@@ -1,8 +1,8 @@
 import csv
 import hashlib
 import json
+import os
 import sqlite3
-from pathlib import Path
 from .config import DB_PATH, ROOT, SCHEMA_PATH
 
 LEDGER_GENESIS = "NYAYAFLOW_LEDGER_GENESIS_V1"
@@ -96,6 +96,8 @@ def init_db():
                      "ON complaints(location_normalized)")
         if "submitted_by" not in complaint_columns:
             conn.execute("ALTER TABLE complaints ADD COLUMN submitted_by INTEGER REFERENCES users(id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_complaints_submitter_created "
+                     "ON complaints(submitted_by,created_at)")
         attachment_columns = {row["name"] for row in conn.execute("PRAGMA table_info(attachments)")}
         if "is_encrypted" not in attachment_columns:
             # Existing attachment rows are plaintext and must not be mistaken for encrypted files.
@@ -206,6 +208,18 @@ def insert_public_submission(rec: dict, route: dict, submitted_by: int | None = 
     conn = get_conn()
     try:
         conn.execute("BEGIN IMMEDIATE")
+        if submitted_by is not None:
+            try:
+                submission_limit = max(1, int(os.environ.get("NAGRIKSETU_SUBMISSIONS_PER_HOUR", "10")))
+            except ValueError:
+                submission_limit = 10
+            recent = conn.execute(
+                "SELECT COUNT(*) AS n FROM complaints WHERE submitted_by=? "
+                "AND julianday(created_at) >= julianday('now','-1 hour')",
+                (submitted_by,),
+            ).fetchone()["n"]
+            if recent >= submission_limit:
+                raise ValueError("You have reached the complaint submission limit. Please try again later.")
         cur = conn.execute(
             f"INSERT INTO complaints ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", vals)
         complaint_id = cur.lastrowid

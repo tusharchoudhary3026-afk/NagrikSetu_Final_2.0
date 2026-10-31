@@ -1,3 +1,5 @@
+from html import escape
+
 import hashlib
 import logging
 import uuid
@@ -149,7 +151,7 @@ if "rec" in st.session_state:
     if sp["is_compound"]:
         for part in sp["parts"]:
             with st.container(border=True):
-                st.markdown(f"**{part['issue']}** · {part['text']}")
+                st.markdown(f"**{escape(str(part['issue']))}** · {escape(str(part['text']))}")
                 part_route = part["suggestion"]
                 dept = selected_department(part_route)
                 if dept:
@@ -206,3 +208,4 @@ if "rec" in st.session_state:
             st.success(f"Saved as {rec['case_id']}")
         except (ValueError, PermissionError) as exc:
             st.error(str(exc))
+

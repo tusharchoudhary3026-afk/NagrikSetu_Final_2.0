@@ -96,6 +96,15 @@ def test_automatic_final_actions_are_rejected_by_service_and_database(db):
     assert fetch_all("SELECT * FROM ledger WHERE complaint_id=?", (complaint_id,)) == []
 
 
+def test_csv_formula_cells_are_neutralized():
+    from core.privacy import safe_csv_cell
+
+    assert safe_csv_cell("=1+1") == "'=1+1"
+    assert safe_csv_cell("  @SUM(A1:A2)") == "'  @SUM(A1:A2)"
+    assert safe_csv_cell("normal text") == "normal text"
+    assert safe_csv_cell(12) == 12
+
+
 def test_automatic_final_actions_are_rejected_without_mutation(db, staff_user):
     from core.reviews import submit_review
     reviewer = staff_user("reviewer")

@@ -35,7 +35,7 @@ def test_reviewer_corrects_extracted_fields_in_staff_ui_with_append_only_provena
     app.session_state["authenticated_user"] = reviewer
     app.run()
     assert not app.exception
-    assert any("Case review · CASE-INTAKE-CORRECTION" in item.value for item in app.subheader)
+    assert any("Selected complaint · CASE-INTAKE-CORRECTION" in item.value for item in app.subheader)
     app.selectbox(key=f"extract-issue-{complaint_id}").select_index(5).run()
     app.text_area(key=f"extract-reason-{complaint_id}").set_value("The resident confirmed this is road damage.").run()
     next(item for item in app.button if item.label == "Save extraction correction").click().run()

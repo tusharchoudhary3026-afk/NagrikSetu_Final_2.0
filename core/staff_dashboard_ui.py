@@ -1,4 +1,6 @@
 """Streamlit presentation for the authenticated staff operations dashboard."""
+from html import escape
+
 import json
 from datetime import date, datetime, timedelta, timezone
 
@@ -138,7 +140,7 @@ def render_staff_dashboard(user, service_areas=None):
             else:
                 for index, item in enumerate(hotspots):
                     col, metric, action = st.columns([2, 1.2, 1.5], vertical_alignment="center")
-                    col.markdown(f"**{item['location']} · {item['issue']}**")
+                    col.markdown(f"**{escape(str(item['location']))} · {escape(str(item['issue']))}**")
                     metric.metric("Pending reports", item["count"],
                                   delta=f"{item['observed_count']} recent · {item['baseline_count']} previous")
                     action.caption(f"{item['data_label']} · {item['sample_status'] or 'sample count shown'}")
@@ -405,3 +407,4 @@ def _render_action_form(user, visible, case_id):
             st.rerun()
         except (ValueError, PermissionError) as exc:
             st.error(str(exc))
+

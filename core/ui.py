@@ -1,8 +1,9 @@
 """Shared NagrikSetu branding, user bar, and responsive Streamlit styles."""
+import logging
+
 import streamlit as st
 from html import escape
 
-from .auth import enforce_rbac
 
 
 def apply_demo_style():
@@ -13,7 +14,8 @@ def apply_demo_style():
         <style>
         :root {
             --ink: #172B23;
-            --muted: #68756D;
+            /* Keep secondary copy above WCAG AA contrast on light status panels. */
+            --muted: #57635C;
             --navy: #174C3C;
             --green: #326D57;
             --blue: #326D57;
@@ -264,13 +266,15 @@ def render_userbar(user: dict | None = None):
             f'<span class="nf-role-pill" aria-label="{role_accessible}">{role}</span></div>', unsafe_allow_html=True)
     with signout:
         if st.button("Sign out", key="nagriksetu_signout", width="stretch"):
-            from .auth import logout_session
-            logout_session(st.session_state)
             try:
                 if getattr(st.user, "is_logged_in", False):
                     st.logout()
             except Exception:
-                pass
+                logging.getLogger(__name__).exception("Google sign-out failed")
+                st.error("Google sign-out could not be completed. Please try again; your session remains active.")
+                return
+            from .auth import logout_session
+            logout_session(st.session_state)
             st.rerun()
     st.divider()
     from .auth import demo_mode

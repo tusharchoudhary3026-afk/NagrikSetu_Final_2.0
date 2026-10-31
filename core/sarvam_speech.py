@@ -21,7 +21,7 @@ def _api_key() -> str:
 
     try:
         import streamlit as st
-        key = str(st.secrets.get("SARVAM_API_KEY", "sk_oof9rn6g_9b1WoNX6oJkGGHdM3nZpmDhU")).strip()
+        key = str(st.secrets.get("SARVAM_API_KEY", "")).strip()
     except Exception:
         # Streamlit secrets are unavailable when this function is used outside
         # a Streamlit runtime or before a secrets file has been created.

@@ -17,6 +17,8 @@ def test_logged_out_app_shell_keeps_navigation_registered_and_shows_login(monkey
     root = Path(__file__).resolve().parent.parent
     app = AppTest.from_file(root / "app.py", default_timeout=20).run()
     assert not app.exception
+    assert any("Welcome to NagrikSetu" in element.value for element in app.markdown)
+    app.button(key="welcome-signup").click().run()
     assert any(element.label == "Your name" for element in app.text_input)
     assert not any("Sign in to access this page" in element.value for element in app.error)
 
@@ -115,7 +117,7 @@ def test_each_demo_staff_role_sees_public_case_in_the_streamlit_staff_view(monke
     portal.selectbox(key="resident-complaint-state").select_index(1).run()
     portal.selectbox(key="resident-complaint-city-mp").select_index(1).run()
     portal.selectbox(key="resident-complaint-area-mp-gwalior").select_index(2).run()
-    original = "the streetlight is not working in my area"
+    original = "a pothole is blocking the road in my area"
     portal.text_area[0].set_value(original)
     portal.form_submit_button[0].click().run()
     portal.checkbox(key="public-preview-confirmed").set_value(True).run()
@@ -126,13 +128,15 @@ def test_each_demo_staff_role_sees_public_case_in_the_streamlit_staff_view(monke
     complaint_id = complaint["id"]
     assert complaint["original_text"] == original
     top3 = json.loads(fetch_all("SELECT top3 FROM suggestions WHERE complaint_id=?", (complaint_id,))[0]["top3"])
-    assert any(row["dept"] == "Electricity Dept" for row in top3)
+    assert any(row["dept"] == "Roads Dept" for row in top3)
     assert complaint["location"] == "Gole Ka Mandir"
+    from core.staff_dashboard import list_staff_cases
 
     for account in accounts.values():
         app = AppTest.from_file(root / "app.py", default_timeout=30)
         app.run()
         assert not app.exception
+        app.button(key="welcome-signin").click().run()
         next(item for item in app.text_input if item.label == "Email or mobile number").set_value(account["email"])
         next(item for item in app.text_input if item.label == "Password").set_value("Safe!Green2026")
         next(item for item in app.form_submit_button if item.label == "Sign in").click()
@@ -140,12 +144,19 @@ def test_each_demo_staff_role_sees_public_case_in_the_streamlit_staff_view(monke
         assert not app.exception
         assert app.session_state["authenticated_user"]["id"] == account["id"]
         assert any("DEMO ACCOUNT — pre-approved synthetic assignment" in item.value for item in app.info)
-        assert any(f"Case review · {case_id}" in item.value for item in app.subheader)
-        from core.staff_dashboard import list_staff_cases
+        app.selectbox(key="staff-area-select-state").select_index(0).run()
+        app.selectbox(key="staff-area-select-city-mp").select_index(0).run()
+        app.selectbox(key="staff-area-select-area-mp-gwalior").select_index(1).run()
+        next(item for item in app.button if item.label == "Show complaints from this location").click().run()
         cases = {item["id"]: item for item in list_staff_cases(account)}
         assert complaint_id in cases
         assert cases[complaint_id]["original_text"] == original
         assert cases[complaint_id]["location"] == "Gole Ka Mandir"
+        assert any(f"Selected complaint · {case_id}" in item.value for item in app.subheader), [
+            [item.value for item in app.subheader],
+            [item.value for item in app.caption],
+            [str(item.value) for item in app.dataframe],
+        ]
 
 
 def test_every_page_starts_headlessly_with_a_permitted_session(db):

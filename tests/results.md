@@ -1,4 +1,4 @@
-# Acceptance test run 2026-10-30 00:20
+# Acceptance test run 2026-10-31 16:08
 
 | Test | Outcome |
 |---|---|
@@ -19,12 +19,15 @@
 | test_non_demo_staff_can_self_select_area_without_admin_approval | PASSED |
 | test_each_demo_staff_role_sees_public_case_in_the_streamlit_staff_view | PASSED |
 | test_every_page_starts_headlessly_with_a_permitted_session | PASSED |
+| test_image_pixel_guard_rejects_tiny_compressed_large_dimensions | PASSED |
+| test_large_photo_is_downscaled_and_reencoded | PASSED |
 | test_full_dataframe_fit_uses_training_split_only | PASSED |
 | test_duplicate_pair_metrics_are_reported_from_frozen_test_pairs | PASSED |
 | test_full_evaluation_has_a_configured_threshold_artifact_path | PASSED |
 | test_full_evaluation_executes_against_the_frozen_test_split | PASSED |
 | test_ledger_database_triggers_refuse_updates_and_deletes | PASSED |
 | test_automatic_final_actions_are_rejected_by_service_and_database | PASSED |
+| test_csv_formula_cells_are_neutralized | PASSED |
 | test_automatic_final_actions_are_rejected_without_mutation | PASSED |
 | test_same_street_different_numbered_asset_is_a_hard_conflict | PASSED |
 | test_duplicate_candidate_outcomes_are_review_labels_only | PASSED |
@@ -77,7 +80,7 @@
 | test_password_policy_accepts_and_rejects[1234567890-False] | PASSED |
 | test_password_policy_accepts_and_rejects[qwerty12345!-False] | PASSED |
 | test_password_policy_accepts_and_rejects[Aaaaaaaa!1-False] | PASSED |
-| test_password_policy_accepts_and_rejects[Aa123456789 Aa123456789 Aa123456789 Aa123456789 Aa123456789 Aa123456789 Aa123456789 Aa123456789 Aa123456789 Aa123456789 Aa123456789 Aa123456789 -False] | PASSED |
+| test_password_policy_accepts_and_rejects[password7-False] | PASSED |
 | test_password_policy_accepts_and_rejects[Secure!123456-False] | PASSED |
 | test_password_policy_accepts_and_rejects[MyEmail!river2026-False] | PASSED |
 | test_password_policy_accepts_and_rejects[PersonName!2026-False] | PASSED |
@@ -98,6 +101,7 @@
 | test_ampersand_and_hinglish_saath_mein_connectors_are_supported_without_splitting_also_alone | PASSED |
 | test_public_proposal_persists_and_reviewer_confirms_linked_children | PASSED |
 | test_citizen_preview_and_staff_review_show_proposal_before_confirmation | PASSED |
+| test_compound_parent_stays_unassigned_in_staff_case_until_split_confirmation | PASSED |
 | test_voice_ready_message_uses_streamlit_component_protocol | PASSED |
 | test_split_proposal_schema_adds_to_legacy_copy_idempotently | PASSED |
 | test_splitter_eval_is_synthetic_family_grouped_and_has_required_sample_counts | PASSED |
@@ -156,8 +160,34 @@
 | test_pipe_ambiguity_cues_are_narrow_and_do_not_flag_ordinary_water_reports | PASSED |
 | test_ambiguous_pipe_and_clear_garbage_issue_stay_compound_with_conflict_manual_review | PASSED |
 | test_conflicted_case_is_visible_in_staff_manual_queue | PASSED |
+| test_public_compound_preview_hides_contested_pipeline_internals | PASSED |
+| test_public_preview_does_not_render_internal_routing_or_safety_data | PASSED |
+| test_public_user_cannot_write_a_staff_transfer_event | PASSED |
+| test_contact_link_uses_current_product_name | PASSED |
+| test_geo_map_dataframe_uses_current_streamlit_width_parameter | PASSED |
 | test_reviewer_saves_versioned_rubric_and_rules_drive_attention_flags | PASSED |
 | test_rubric_version_requires_permission_reason_and_valid_rules | PASSED |
+| test_multilingual_context_aware_safety_triage[Garbage has not been collected in Ward 12.-False] | PASSED |
+| test_multilingual_context_aware_safety_triage[There is an open manhole in the middle of a busy road.-True] | PASSED |
+| test_multilingual_context_aware_safety_triage[A fallen electric wire is sparking on the road.-True] | PASSED |
+| test_multilingual_context_aware_safety_triage[The electric wire was repaired yesterday; there are no sparks now.-False] | PASSED |
+| test_multilingual_context_aware_safety_triage[There is no fire or smoke.-False] | PASSED |
+| test_multilingual_context_aware_safety_triage[The wall is cracking and pieces are falling near pedestrians.-True] | PASSED |
+| test_multilingual_context_aware_safety_triage[I read about an open manhole in another city.-False] | PASSED |
+| test_multilingual_context_aware_safety_triage[Ward 12 mein road par gaddha hai, streetlight band hai aur kachra nahi uthaya ja raha.-False] | PASSED |
+| test_multilingual_context_aware_safety_triage[Wire se sparks nikal rahe hain aur bachche school ke paas se guzarte hain.-True] | PASSED |
+| test_multilingual_context_aware_safety_triage[Khula manhole busy road ke beech mein hai.-True] | PASSED |
+| test_multilingual_context_aware_safety_triage[The wire was repaired yesterday, but another live wire is sparking on a busy road.-True] | PASSED |
+| test_multilingual_context_aware_safety_triage[The wire was repaired yesterday. Another live wire is sparking on a busy road.-True] | PASSED |
+| test_multilingual_context_aware_safety_triage[No sparks from the exposed wire.-True] | PASSED |
+| test_multilingual_context_aware_safety_triage[Something near the school may be dangerous, but I cannot tell what it is.-True] | PASSED |
+| test_safety_evidence_uses_original_words_and_reports_configuration | PASSED |
+| test_safety_review_override_is_reasoned_and_append_only | PASSED |
+| test_public_read_and_review_requests_are_limited_to_own_cases | PASSED |
+| test_public_cannot_read_staff_ledger_or_attachments | PASSED |
+| test_forged_staff_snapshot_cannot_read_or_change_cases | PASSED |
+| test_staff_ledger_mutation_requires_a_verified_actor | PASSED |
+| test_resident_review_requests_are_rate_limited_across_the_account | PASSED |
 | test_operator_dashboard_is_department_filtered_and_service_rejects_cross_department | PASSED |
 | test_dispatch_and_resolve_are_explicit_append_only_actions | PASSED |
 | test_transfer_requires_reason_and_changes_operator_visibility | PASSED |
@@ -171,6 +201,7 @@
 | test_case_detail_includes_ownership_source_safety_and_read_only_timeline | PASSED |
 | test_operator_duplicate_candidates_do_not_query_other_departments | PASSED |
 | test_uncertain_languages_compound_duplicate_and_missing_area_remain_visible | PASSED |
+| test_submission_limit_is_atomic_and_per_account | PASSED |
 | test_duplicate_candidate_evidence_and_no_automatic_link | PASSED |
 | test_duplicate_decision_requires_reason_and_preserves_reversible_history | PASSED |
 | test_duplicate_candidate_different_date_is_suppressed_and_scores_are_not_probabilities | PASSED |

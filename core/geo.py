@@ -2,7 +2,6 @@
 import csv
 import json
 import os
-from pathlib import Path
 
 from .config import ROOT
 from .db import fetch_all, get_conn

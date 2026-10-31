@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from core.auth import enforce_rbac, authorize_user_action
 from core.db import fetch_all
 from core.privacy import mask_text
-from core.geo import STAFF_ROLES, authorize_staff_complaint, scoped_ids_clause
+from core.geo import STAFF_ROLES, scoped_ids_clause
 
 
 def generate_audit_export(actor_role: str, actor_user: dict | None = None) -> str:

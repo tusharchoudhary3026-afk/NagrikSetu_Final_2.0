@@ -240,7 +240,6 @@ def find_candidates(complaint_id: int, limit: int = 10, time_window_days: int | 
     if source.get("parent_id") is not None:
         return []
     source_location = source.get("location_normalized") or normalize_location(source.get("location")) or "unknown"
-    source_date = _date(source.get("created_at"))
     if permitted is None:
         rows = fetch_all("SELECT * FROM complaints WHERE id<>? AND is_active=1 AND parent_id IS NULL ORDER BY id DESC", (complaint_id,))
     else:

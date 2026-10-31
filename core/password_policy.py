@@ -85,7 +85,7 @@ def score_password(password: str, *, email: str | None = None, name: str | None 
             identity_tokens.extend([digits, digits[-10:]])
     if any(token in folded for token in identity_tokens):
         failures.append("contains_personal_information")
-        suggestions.append("Avoid your email name, name, or phone number")
+        suggestions.append("Don't include parts of the email address, name, or phone number you entered")
 
     # Only count the pattern and common-password checks after the minimum length
     # is met. Otherwise an empty/very short value incorrectly starts at 2/4.

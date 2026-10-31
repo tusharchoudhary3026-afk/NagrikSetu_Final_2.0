@@ -188,6 +188,13 @@ def test_staff_login_lands_on_operations_dashboard_not_public_submission(db, sta
     operator = staff_user("operator", "Roads Dept")
     case_id = make_case("DASH-APPTEST")
     route_case(case_id, "Roads Dept")
+    execute("UPDATE complaints SET state_code='mp',state_name='Madhya Pradesh',city_code='mp-gwalior',"
+            "city_name='Gwalior',area_code='mp-gwalior-gole-ka-mandir',area_name='Gole Ka Mandir' WHERE id=?",
+            (case_id,))
+    from core.geo import configure_staff_location
+    configure_staff_location(operator, "mp", "mp-gwalior", "mp-gwalior-gole-ka-mandir")
+    from core.staff_dashboard import list_staff_cases
+    assert any(case["id"] == case_id for case in list_staff_cases(operator))
     root = Path(__file__).resolve().parent.parent
     app = AppTest.from_file(root / "app.py", default_timeout=30)
     app.session_state["authenticated_user"] = operator
@@ -197,7 +204,7 @@ def test_staff_login_lands_on_operations_dashboard_not_public_submission(db, sta
     assert "Complaint operations" in rendered
     assert any(item.label == "New" for item in app.metric)
     assert any("Officer inbox" in item.value for item in app.subheader)
-    assert any("DASH-APPTEST" in item.value for item in app.subheader)
+    assert any("Selected complaint · DASH-APPTEST" in item.value for item in app.subheader)
     assert not any(link.label in {"Report a problem", "Submit & track"} for link in app.page_link)
 
 

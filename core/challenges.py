@@ -1,7 +1,7 @@
 """Citizen/staff review requests with transactional, append-only resolution events."""
 import json
+import os
 
-from .auth import enforce_rbac
 from .db import get_conn
 from .geo import authorize_staff_complaint
 from .auth import enforce_rbac
@@ -37,6 +37,19 @@ def create_challenge(complaint_id: int, raised_by: str, reason: str, actor_email
             if not account or not account["active"] or account["role"] != "public":
                 raise PermissionError("An active resident account is required.")
         conn.execute("BEGIN IMMEDIATE")
+        if raised_by == "citizen":
+            try:
+                request_limit = max(1, int(os.environ.get("NAGRIKSETU_REVIEW_REQUESTS_PER_HOUR", "5")))
+            except ValueError:
+                request_limit = 5
+            recent = conn.execute(
+                "SELECT COUNT(*) AS n FROM challenges h JOIN complaints c ON c.id=h.complaint_id "
+                "WHERE h.raised_by='citizen' AND c.submitted_by=? "
+                "AND julianday(h.created_at) >= julianday('now','-1 hour')",
+                (citizen_user_id,),
+            ).fetchone()["n"]
+            if recent >= request_limit:
+                raise ValueError("You have reached the review-request limit. Please try again later.")
         if conn.execute("SELECT 1 FROM challenges WHERE complaint_id=? AND status='open' LIMIT 1",
                          (complaint_id,)).fetchone():
             raise ValueError("A review request is already open for this complaint.")

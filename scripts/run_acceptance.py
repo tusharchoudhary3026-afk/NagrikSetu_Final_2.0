@@ -1,4 +1,4 @@
-import sys, pathlib, datetime, json, pytest
+import pathlib, datetime, json, pytest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 

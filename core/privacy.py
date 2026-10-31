@@ -13,6 +13,14 @@ KNOWN_PLACES = {
     "jayendraganj", "gole ka mandir", "jhansi road", "tansen road", "sirol road",
     "city centre", "station road", "civil lines", "central park", "bus stop", "bus stand",
 }
+_CSV_FORMULA_PREFIX = re.compile(r"^[\s\ufeff]*[=+\-@]")
+
+
+def safe_csv_cell(value):
+    """Prefix formula-like text so spreadsheet software treats it as data."""
+    if not isinstance(value, str):
+        return value
+    return "'" + value if _CSV_FORMULA_PREFIX.match(value) else value
 
 
 def mask_text(text: str) -> str:

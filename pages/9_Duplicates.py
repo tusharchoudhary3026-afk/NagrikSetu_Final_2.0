@@ -1,3 +1,5 @@
+from html import escape
+
 import streamlit as st
 
 from core.config import SIM_LABEL
@@ -49,7 +51,8 @@ if links:
         other_text = item["text_b"] if item["complaint_id"] == selected["id"] else item["text_a"]
         other_case = item["case_b"] if item["complaint_id"] == selected["id"] else item["case_a"]
         with st.container(border=True):
-            st.markdown(f"**{other_case} · {status} · decided by {item['decided_by'] or 'recorded staff'}**")
+            st.markdown(f"**{escape(str(other_case))} · {escape(str(status))} · decided by "
+                        f"{escape(str(item['decided_by'] or 'recorded staff'))}**")
             st.write(mask_text(other_text))
             if item["active"]:
                 reason = st.text_input("Reason to unlink", key=f"unlink-reason-{item['id']}")
@@ -102,3 +105,4 @@ for candidate in candidates:
                 st.rerun()
             except (ValueError, PermissionError) as exc:
                 st.error(str(exc))
+

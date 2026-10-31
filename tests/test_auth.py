@@ -83,7 +83,9 @@ def test_staff_email_code_locks_after_five_wrong_attempts(db):
 
 
 def test_staff_registration_ignores_tampered_role_and_public_email_refused(db):
-    with pytest.raises(ValueError, match="staff registration"):
+    # Keep allowlist membership private; public signup gets the same generic failure
+    # whether the address is reserved for staff or simply unavailable.
+    with pytest.raises(ValueError, match="Unable to complete registration"):
         _public("operator01@staff.nagriksetu-demo.example")
     flow = auth.begin_staff_registration("operator02@staff.nagriksetu-demo.example", "Staff", PASSWORD, PASSWORD,
                                          requested_role="auditor")
@@ -215,6 +217,16 @@ def test_session_expiry_is_30_minutes(db):
 def test_password_policy_accepts_and_rejects(password, accepted):
     result = auth.assess_password(password, email="myemail@example.test", name="Person Name", phone="+919999999999")
     assert result["accepted"] is accepted
+
+
+def test_password_policy_explains_personal_information_rejection():
+    result = auth.assess_password(
+        "Synthetic!River72", email="synthetic.resident@example.test", name="Synthetic Resident")
+
+    assert result["accepted"] is False
+    assert "contains_personal_information" in result["failed_rules"]
+    assert any("parts of the email address, name, or phone number" in item.lower()
+               for item in result["suggestions"])
 
 
 def test_password_policy_suggestions_and_secret_generator(monkeypatch):

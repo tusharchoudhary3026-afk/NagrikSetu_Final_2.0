@@ -121,18 +121,19 @@ def test_reviewer_can_open_duplicate_page(db, staff_user):
     assert any(element.value == "Ranked candidates" for element in app.subheader)
 
 
-def test_transfer_pattern_summary_reports_case_denominators(db):
+def test_transfer_pattern_summary_reports_case_denominators(db, staff_user):
+    reviewer = staff_user("reviewer")
     bounce = _complaint("Pothole on road", "DUP-BOUNCE", location="Station Road", issue="roads")
     repeat = _complaint("Drain blocked", "DUP-REPEAT", location="Morar", issue="drainage")
     _complaint("Streetlight broken", "DUP-NONE", location="Hazira", issue="electricity")
     log_event(bounce, "transfer", "reviewer", suggested_dept="Roads Dept", final_dept="Drainage Dept",
-              reason="Possible overlap", reason_code="overlapping_ownership")
+              reason="Possible overlap", reason_code="overlapping_ownership", actor_user=reviewer)
     log_event(bounce, "transfer", "reviewer", suggested_dept="Drainage Dept", final_dept="Roads Dept",
-              reason="Reviewed ownership", reason_code="other")
+              reason="Reviewed ownership", reason_code="other", actor_user=reviewer)
     log_event(repeat, "transfer", "reviewer", suggested_dept="Roads Dept", final_dept="Drainage Dept",
-              reason="Reviewed", reason_code="other")
+              reason="Reviewed", reason_code="other", actor_user=reviewer)
     log_event(repeat, "transfer", "reviewer", suggested_dept="Drainage Dept", final_dept="Water Supply Dept",
-              reason="Reviewed again", reason_code="other")
+              reason="Reviewed again", reason_code="other", actor_user=reviewer)
     summary = get_transfer_pattern_summary()
     assert summary["total_cases"] == 3 and summary["cases_with_transfers"] == 2
     assert summary["A_to_B_to_A"] == {"count": 1, "denominator": 2}

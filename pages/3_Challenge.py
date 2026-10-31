@@ -2,7 +2,7 @@ import streamlit as st
 
 from core.challenges import create_challenge
 from core.config import SIM_LABEL
-from core.db import fetch_all, init_db
+from core.db import init_db
 from core.privacy import mask_text
 from core.ui import apply_demo_style, render_hero, require_permission
 from core.geo import is_geography_admin, scoped_complaints

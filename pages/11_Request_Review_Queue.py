@@ -1,3 +1,5 @@
+from html import escape
+
 import streamlit as st
 
 from core.challenges import claim_challenge, resolve_challenge
@@ -5,7 +7,7 @@ from core.config import REASON_CODES, SIM_LABEL
 from core.db import fetch_all, init_db
 from core.privacy import mask_text
 from core.ui import apply_demo_style, render_hero, require_permission
-from core.geo import is_geography_admin, require_complaint_area_access, scoped_complaint_ids
+from core.geo import is_geography_admin, scoped_complaint_ids
 from core.splitter import propose_split
 from core.staff_dashboard import get_staff_case_detail
 
@@ -31,7 +33,8 @@ if not open_challenges:
     st.info("There are no open review requests.")
 for challenge in open_challenges:
     with st.container(border=True):
-        st.markdown(f"**{challenge['case_id']} · requested by {challenge['raised_by']}**")
+        st.markdown(f"**{escape(str(challenge['case_id']))} · requested by "
+                    f"{escape(str(challenge['raised_by']))}**")
         st.caption(f"Reason: {challenge.get('reason_category', 'other').replace('_', ' ').title()} · "
                    f"Submitted: {challenge['created_at']} · "
                    f"Assigned reviewer: {challenge.get('assigned_reviewer') or 'Unassigned'}")
@@ -91,3 +94,4 @@ for challenge in open_challenges:
                 st.rerun()
             except (ValueError, PermissionError) as exc:
                 st.error(str(exc))
+
