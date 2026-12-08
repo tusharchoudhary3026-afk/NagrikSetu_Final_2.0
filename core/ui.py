@@ -189,9 +189,23 @@ def apply_demo_style():
         [data-testid="stSidebarNav"] { background: transparent; gap: .25rem; }
         [data-testid="stSidebarNav"] a {
             min-height: 44px; padding: .45rem .75rem; border: 1px solid transparent;
-            border-radius: 10px; font-weight: 650; color: var(--ink);
+            border-radius: 10px; font-weight: 650; color: var(--text-color, #172B23) !important;
+            -webkit-text-fill-color: var(--text-color, #172B23) !important;
             transition: background .18s ease, color .18s ease, box-shadow .18s ease,
                 border-color .18s ease, transform .18s ease;
+        }
+        [data-testid="stSidebarNav"] a span,
+        [data-testid="stSidebarNav"] a p,
+        [data-testid="stSidebarNav"] a div {
+            color: var(--text-color, #172B23) !important;
+            -webkit-text-fill-color: var(--text-color, #172B23) !important;
+        }
+        [data-testid="stSidebarNav"] a [data-testid="stIconMaterial"],
+        [data-testid="stSidebarNav"] a svg,
+        [data-testid="stSidebarNav"] a svg path {
+            color: var(--primary-color, #326D57) !important;
+            fill: var(--primary-color, #326D57) !important;
+            -webkit-text-fill-color: var(--primary-color, #326D57) !important;
         }
         [data-testid="stSidebarNav"] a:hover {
             background: var(--mint); border-color: rgba(50,109,87,.24); color: var(--ink);
@@ -200,7 +214,29 @@ def apply_demo_style():
         }
         [data-testid="stSidebarNav"] a[aria-current="page"] {
             background: var(--mint); border-color: rgba(50,109,87,.24);
-            color: var(--ink) !important; border-left: 3px solid var(--green);
+            color: var(--text-color, #172B23) !important;
+            -webkit-text-fill-color: var(--text-color, #172B23) !important;
+            border-left: 3px solid var(--green);
+        }
+        header[data-testid="stHeader"] button[aria-label*="sidebar" i] {
+            color: var(--primary-color, #326D57) !important;
+            background: var(--mint) !important;
+            border: 1px solid var(--line) !important;
+            opacity: 1 !important;
+            display: grid !important;
+            place-items: center !important;
+            font-size: 0 !important;
+        }
+        header[data-testid="stHeader"] button[aria-label*="sidebar" i] svg {
+            display: none !important;
+        }
+        header[data-testid="stHeader"] button[aria-label*="sidebar" i]::after {
+            content: "•••";
+            color: #000 !important;
+            -webkit-text-fill-color: #000 !important;
+            font: 700 15px/1 Arial, sans-serif;
+            letter-spacing: 1px;
+            transform: translateY(-1px);
         }
         .st-key-resident-complaint-total [data-testid="stMetric"] {
             background: var(--paper);
@@ -212,10 +248,14 @@ def apply_demo_style():
         }
         .st-key-resident-primary-action a {
             min-height: 44px; border-radius: 12px; padding: .65rem 1rem;
-            background: var(--primary-color) !important; color: #fff !important;
+            background: var(--mint) !important; color: var(--primary-color) !important;
+            -webkit-text-fill-color: var(--primary-color) !important;
             border: 1px solid var(--primary-color) !important; font-weight: 700;
         }
-        .st-key-resident-primary-action a * { color: #fff !important; }
+        .st-key-resident-primary-action a * {
+            color: var(--primary-color) !important;
+            -webkit-text-fill-color: var(--primary-color) !important;
+        }
         [data-testid="stSidebar"] { background: var(--secondary-background-color, #FFFFFF); border-right: 1px solid var(--line); }
         [data-testid="stExpander"] { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
         @media (max-width: 1100px) {
@@ -227,6 +267,45 @@ def apply_demo_style():
             [data-testid="stSidebarNav"] { max-width: 100%; overflow-x: visible; flex-wrap: wrap; }
             .st-key-nf-page-hero { border-radius: 18px; }
             .nf-userbar { white-space: normal; }
+        }
+        @media (max-width: 820px) {
+            [data-testid="stHorizontalBlock"]:has(.nf-userbar) {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: .3rem .6rem !important;
+                margin-top: 2.25rem;
+            }
+            [data-testid="stHorizontalBlock"]:has(.nf-userbar) > [data-testid="stColumn"] {
+                width: auto !important;
+                min-width: 0 !important;
+                flex: none !important;
+            }
+            [data-testid="stHorizontalBlock"]:has(.nf-userbar) > [data-testid="stColumn"]:nth-child(1) {
+                grid-column: 1;
+                grid-row: 1;
+            }
+            [data-testid="stHorizontalBlock"]:has(.nf-userbar) > [data-testid="stColumn"]:nth-child(2) {
+                grid-column: 1;
+                grid-row: 2;
+            }
+            [data-testid="stHorizontalBlock"]:has(.nf-userbar) > [data-testid="stColumn"]:nth-child(3) {
+                grid-column: 2;
+                grid-row: 1 / span 2;
+            }
+            [data-testid="stHorizontalBlock"]:has(.nf-userbar) > [data-testid="stColumn"]:nth-child(3) button {
+                width: auto !important;
+                min-width: 5.5rem;
+            }
+            .nf-userbar { font-size: .88rem; }
+            .nf-wordmark { font-size: 1rem; }
+            .st-key-resident-primary-action [data-testid="stPageLink-Container"] a,
+            .st-key-resident-primary-action a {
+                width: 100%;
+                min-height: 48px;
+                justify-content: center;
+                box-sizing: border-box;
+            }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }

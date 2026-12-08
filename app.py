@@ -24,7 +24,7 @@ def _reset_staff_registration():
 
 
 st.set_page_config(page_title="NagrikSetu | Civic grievance support", page_icon="🧭",
-                   layout="wide", initial_sidebar_state="expanded")
+                   layout="wide", initial_sidebar_state="auto")
 st.session_state["_nagriksetu_userbar_rendered"] = False
 st.session_state["_nagriksetu_style_rendered"] = False
 init_db()
@@ -463,6 +463,16 @@ if user:
 .floating-contact-btn:hover {
     transform: scale(1.05);
     color: white !important;
+}
+@media (max-width: 640px) {
+    .floating-contact-btn {
+        left: 12px;
+        right: 12px;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        justify-content: center;
+        box-sizing: border-box;
+        min-height: 46px;
+    }
 }
 </style>
 <a href="https://mail.google.com/mail/?view=cm&fs=1&to=aarohigupta2124@gmail.com&su=NagrikSetu%20Support%20Inquiry" target="_blank" class="floating-contact-btn">
