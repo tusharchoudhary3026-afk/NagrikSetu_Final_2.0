@@ -99,7 +99,7 @@ else:
     selected_area = None
     st.warning("No verified area is assigned. Staff-assisted intake stays unavailable until access is approved.")
 
-if st.button("Process complaint", type="primary"):
+if st.button("Process complaint", type="secondary" if "rec" in st.session_state else "primary"):
     try:
         if not assigned_areas:
             raise ValueError("Select a service area before using staff-assisted intake.")
@@ -191,7 +191,7 @@ if "rec" in st.session_state:
         photo = st.file_uploader("Optional photo evidence (JPEG, PNG or WEBP, max 5 MB; no image analysis)",
                                  type=["jpg", "jpeg", "png", "webp"], disabled=not photo_status["configured"])
 
-    if st.button("Save to review queue"):
+    if st.button("Save to review queue", type="primary"):
         if photo is not None and not photo_status["configured"]:
             st.error("Photo not saved: secure photo storage is not configured.")
             st.stop()

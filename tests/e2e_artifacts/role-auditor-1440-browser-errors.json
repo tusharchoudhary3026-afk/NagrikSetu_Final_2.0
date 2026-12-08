@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "requestfailed",
+    "url": "http://127.0.0.1:55553/component/streamlit_folium.st_folium/static/js/main.521860b0.js",
+    "failure": "net::ERR_ABORTED"
+  }
+]

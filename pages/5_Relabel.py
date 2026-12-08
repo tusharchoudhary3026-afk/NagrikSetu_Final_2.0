@@ -86,7 +86,7 @@ st.write(row["text"])
 choice = st.radio("Which department should handle this?", list(OPTIONS), index=None, key=f"c{n}")
 note = st.text_input("Note (optional)", key=f"n{n}")
 
-if st.button("Save and next"):
+if st.button("Save and next", type="primary"):
     if not who.strip():
         st.error("Enter your name first.")
     elif choice is None:

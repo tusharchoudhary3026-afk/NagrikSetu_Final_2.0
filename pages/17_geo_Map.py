@@ -109,13 +109,13 @@ col2.metric("Areas plotted", len(mapped_areas))
 col3.metric("Active area filter", selected_area)
 
 if area_counts:
-    st.subheader("Complaint counts by area")
-    st.dataframe(
-        [
-            {"Area": area, "Matching complaints": count,
-             "Map position": "Approximate" if area.casefold() in AREA_CENTERS else "Not plotted"}
-            for area, count in sorted(area_counts.items(), key=lambda item: item[0].casefold())
-        ],
-        hide_index=True,
-        width="stretch",
-    )
+    with st.expander(":material/table_view: Complaint counts by area"):
+        st.dataframe(
+            [
+                {"Area": area, "Matching complaints": count,
+                 "Map position": "Approximate" if area.casefold() in AREA_CENTERS else "Not plotted"}
+                for area, count in sorted(area_counts.items(), key=lambda item: item[0].casefold())
+            ],
+            hide_index=True,
+            width="stretch",
+        )

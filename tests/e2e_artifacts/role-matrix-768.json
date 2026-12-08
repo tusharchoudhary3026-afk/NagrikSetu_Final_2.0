@@ -1,0 +1,58 @@
+{
+  "public": [
+    "Home",
+    "Submit complaint",
+    "My complaints"
+  ],
+  "operator": [
+    "Overview",
+    "Intake",
+    "Geo Map",
+    "Hotspots"
+  ],
+  "reviewer": [
+    "Overview",
+    "Inbox",
+    "Intake",
+    "Human review",
+    "Challenges",
+    "Review requests",
+    "Duplicates",
+    "Case replay",
+    "Geo Map",
+    "Hotspots",
+    "Evaluation",
+    "Relabelling",
+    "Correction dataset",
+    "Model evaluation",
+    "Users & roles"
+  ],
+  "auditor": [
+    "Overview",
+    "Inbox",
+    "Case replay",
+    "Geo Map",
+    "Hotspots",
+    "Evaluation",
+    "Model evaluation",
+    "Users & roles"
+  ],
+  "government": [
+    "Overview",
+    "Inbox",
+    "Intake",
+    "Human review",
+    "Challenges",
+    "Review requests",
+    "Duplicates",
+    "Case replay",
+    "Geo Map",
+    "Hotspots",
+    "Evaluation",
+    "Relabelling",
+    "Correction dataset",
+    "Model evaluation",
+    "Users & roles",
+    "Security status"
+  ]
+}

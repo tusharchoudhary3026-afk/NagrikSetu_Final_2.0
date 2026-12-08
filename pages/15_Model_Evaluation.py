@@ -23,9 +23,10 @@ st.caption("TRY · Offline retraining quality is not established. Evaluation use
 rubric = load_rubric()
 st.subheader("Safety review rubric")
 st.caption(f"Team-proposed version {rubric.get('version', 1)} · {rubric.get('status', 'TEAM-PROPOSED')} · flags request human attention only.")
-st.json({"rules": rubric["rules"]})
+with st.expander(":material/tune: Rubric rules", expanded=False):
+    st.json({"rules": rubric["rules"]})
 if verify_permission(user.get("role"), "can_manage_corrections"):
-    with st.expander("Create a new rubric version"):
+    with st.expander(":material/edit_note: Create a new rubric version"):
         rubric_json = st.text_area("Edit rules as JSON", value=json.dumps(rubric["rules"],
                                                                            ensure_ascii=False, indent=2),
                                    height=260, key="safety-rubric-json")

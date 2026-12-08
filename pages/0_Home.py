@@ -4,23 +4,8 @@ from core.auth import require_login
 from core.db import fetch_all, init_db
 from core.portal import list_own_complaints
 from core.ui import apply_demo_style, render_hero
-from core.geo import configure_staff_location, staff_location_snapshot
-from core.geo_ui import render_geography_picker
-from core.geo import STAFF_ROLES
+from core.geo import staff_location_snapshot, STAFF_ROLES
 from core.staff_dashboard_ui import render_staff_dashboard
-
-
-def _render_area_selection(user, prefix):
-    selected = render_geography_picker(prefix)
-    if st.button("Show complaints from this location", key=f"{prefix}-submit", type="primary"):
-        try:
-            outcome = configure_staff_location(user, *selected)
-            st.session_state["staff-active-area-label"] = (
-                f"{outcome['area_name']} · {outcome['city_name']}, {outcome['state_name']}"
-            )
-            st.rerun()
-        except (ValueError, PermissionError) as exc:
-            st.error(str(exc))
 
 
 init_db()
@@ -32,17 +17,20 @@ if user["role"] == "public":
     mine = list_own_complaints(user["id"])
     with st.container(border=True, key="resident-complaint-total"):
         st.metric("Total complaints submitted", len(mine))
+        with st.container(key="resident-primary-action"):
+            st.page_link("pages/10_Public_Portal.py", label="Submit complaint",
+                         icon=":material/add_location_alt:")
+    st.page_link("pages/8_Request_Review.py", label="My complaints",
+                 icon=":material/assignment_turned_in:")
 else:
     if user["role"] in STAFF_ROLES:
+        st.title("Overview")
         location_state = staff_location_snapshot(user)
-        st.subheader("Choose your service area")
-        st.caption("Your complaint list and dashboard totals will follow the service area selected here.")
+        st.session_state["staff-area-configured"] = bool(location_state["assigned"])
         if any(row["actor_email"] == "system:demo-admin" for row in location_state["assigned"]):
-            st.info("DEMO ACCOUNT — pre-approved synthetic assignment. Access covers all areas in Gwalior. Select a service area below to focus the dashboard.")
+            st.info("DEMO ACCOUNT — pre-approved synthetic assignment. Access covers all areas in Gwalior. Choose a service area from the sidebar to focus the dashboard.")
         elif not location_state["assigned"]:
-            st.info("Select a service area below. Complaints from that location become available immediately, subject to your staff role and department.")
-        with st.container(border=True):
-            _render_area_selection(user, "staff-area-select")
+            st.info("Choose a service area from the sidebar. Complaints from that location become available immediately, subject to your staff role and department.")
         render_staff_dashboard(user, service_areas=location_state["assigned"])
         st.caption("NagrikSetu · Synthetic prototype · SLA targets and ownership data are demo assumptions.")
         st.stop()
@@ -106,11 +94,11 @@ else:
 
     st.markdown('<div class="nf-section-kicker">Quick links</div>', unsafe_allow_html=True)
     links = [
-        ("pages/6_Inbox.py", "Inbox", "📥"),
-        ("pages/2_Review.py", "Review", "🔎"),
-        ("pages/3_Challenge.py", "Challenge", "⚖️"),
-        ("pages/7_Replay.py", "Case replay", "🎞️"),
-        ("pages/4_Evaluation.py", "Evaluation", "📊"),
+        ("pages/6_Inbox.py", "Inbox", ":material/inbox:"),
+        ("pages/2_Review.py", "Human review", ":material/rate_review:"),
+        ("pages/3_Challenge.py", "Challenges", ":material/gavel:"),
+        ("pages/7_Replay.py", "Case replay", ":material/history:"),
+        ("pages/4_Evaluation.py", "Evaluation", ":material/analytics:"),
     ]
     quick_cols = st.columns(len(links))
     for column, (path, label, icon) in zip(quick_cols, links):

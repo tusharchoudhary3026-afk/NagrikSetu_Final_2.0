@@ -60,7 +60,7 @@ else:
                f"Baseline: {report['comparison_start']} – {report['comparison_end']}")
     cases_by_id = {case["id"]: case for case in all_cases}
     for index, signal in enumerate(report["hotspots"]):
-        with st.expander(f"{signal['area']} · {signal['category']} · {signal['current_count']} reports"):
+        with st.expander(f":material/monitoring: {signal['area']} · {signal['category']} · {signal['current_count']} reports"):
             st.caption(signal["interpretation"])
             related = [cases_by_id[case_id] for case_id in signal["complaint_ids"] if case_id in cases_by_id]
             if not related:

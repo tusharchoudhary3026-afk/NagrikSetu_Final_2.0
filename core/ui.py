@@ -13,32 +13,31 @@ def apply_demo_style():
         """
         <style>
         :root {
-            --ink: #172B23;
-            /* Keep secondary copy above WCAG AA contrast on light status panels. */
-            --muted: #57635C;
-            --navy: #174C3C;
-            --green: #326D57;
-            --blue: #326D57;
-            --teal: #237A52;
-            --mint: #E6F2EB;
-            --sky: #EEF1EF;
+            --ink: var(--text-color, #172B23);
+            --muted: color-mix(in srgb, var(--text-color, #172B23) 78%, var(--background-color, #FFFFFF));
+            --navy: var(--primary-color, #174C3C);
+            --green: var(--primary-color, #326D57);
+            --blue: var(--primary-color, #326D57);
+            --teal: var(--primary-color, #237A52);
+            --mint: rgba(50,109,87,.12);
+            --sky: var(--background-color, #EEF1EF);
             --saffron: #F2B84B;
-            --warning-background: #FFF5DF;
+            --warning-background: rgba(242,184,75,.16);
             --danger: #B42318;
-            --danger-background: #FDECEC;
-            --success: #237A52;
-            --success-background: #E6F4EC;
-            --neutral-background: #EEF1EF;
-            --line: #E3E9E4;
-            --paper: #FFFFFF;
+            --danger-background: rgba(180,35,24,.12);
+            --success: var(--primary-color, #237A52);
+            --success-background: rgba(35,122,82,.14);
+            --neutral-background: var(--background-color, #EEF1EF);
+            --line: rgba(127,143,132,.28);
+            --paper: var(--secondary-background-color, #FFFFFF);
             --font-ui: Inter, "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
-            --hero-gradient: linear-gradient(120deg, #174C3C 0%, #326D57 58%, #237A52 100%);
+            --hero-gradient: var(--primary-color, #326D57);
         }
         html, body { font-family: var(--font-ui); }
         html { font-size: 16px; }
         .stApp {
-            background: #F7F8F6;
-            color: var(--ink);
+            background: var(--background-color, #F7F8F6);
+            color: var(--text-color, #172B23);
         }
         header[data-testid="stHeader"] { background: transparent; }
         .block-container { max-width: 1220px; padding: 1.25rem 1.5rem 3rem; }
@@ -64,7 +63,7 @@ def apply_demo_style():
         .stButton > button, .stPageLink > a, [data-testid="stFormSubmitButton"] button {
             min-height: 44px; padding: .55rem 1rem; border-radius: 12px !important;
             border: 1px solid var(--line) !important; font-weight: 650;
-            background: var(--paper) !important; color: var(--navy) !important;
+            background: var(--paper) !important; color: var(--ink) !important;
             font-family: var(--font-ui) !important;
             box-shadow: 0 3px 10px rgba(23,76,60,.07);
             transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease,
@@ -74,7 +73,7 @@ def apply_demo_style():
             .stButton > button:hover:not(:disabled), .stPageLink > a:hover,
             [data-testid="stFormSubmitButton"] button:hover:not(:disabled),
             [data-testid="stDownloadButton"] button:hover:not(:disabled),
-            [data-testid="stPageNav"] a:hover {
+            [data-testid="stSidebarNav"] a:hover {
                 transform: translateY(-2px); border-color: var(--teal) !important;
                 box-shadow: 0 0 0 3px rgba(35,122,82,.12),
                     0 0 22px rgba(35,122,82,.28), 0 8px 20px rgba(23,76,60,.16);
@@ -113,8 +112,8 @@ def apply_demo_style():
         form button[type="submit"],
         [data-testid="stFormSubmitButton"] button:not(:disabled),
         [data-testid="stBaseButton-primary"] {
-            background: linear-gradient(120deg, #174C3C 0%, #326D57 58%, #237A52 100%) !important;
-            background-color: #326D57 !important; border: 0 !important; color: #fff !important;
+            background: var(--primary-color, #326D57) !important;
+            background-color: var(--primary-color, #326D57) !important; border: 0 !important; color: #fff !important;
             -webkit-text-fill-color: #fff !important;
         }
         .stButton > button[kind="primary"] *,
@@ -125,7 +124,7 @@ def apply_demo_style():
         [data-testid="stFormSubmitButton"] [data-testid="stBaseButton-primary"] * { color: #fff !important; }
         button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible,
         [role="combobox"]:focus-visible {
-            outline: 3px solid #326D57 !important; outline-offset: 3px !important;
+            outline: 3px solid var(--primary-color, #326D57) !important; outline-offset: 3px !important;
             box-shadow: 0 0 0 2px #fff !important;
         }
         [data-testid="stTextInputRootElement"], [data-testid="stTextAreaRootElement"],
@@ -174,64 +173,59 @@ def apply_demo_style():
             border-radius: 999px; background: var(--mint); color: var(--navy); font-size: .78rem;
             font-weight: 750; border: 1px solid var(--line);
         }
-        .nf-hero {
+        .st-key-nf-page-hero {
             position: relative; overflow: hidden; border-radius: 22px; padding: clamp(24px, 4vw, 42px);
             color: #fff; background: var(--hero-gradient); box-shadow: 0 16px 36px rgba(23,76,60,.16);
             margin: 4px 0 24px;
         }
-        .nf-hero:after {
-            content: ''; position: absolute; width: 220px; height: 220px; right: -70px; top: -120px;
-            border: 1px solid rgba(255,255,255,.2); border-radius: 50%;
-            box-shadow: 0 0 0 28px rgba(255,255,255,.045), 0 0 0 58px rgba(255,255,255,.03);
-        }
-        .nf-hero h1 { color: #fff !important; font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 12px; }
-        .nf-hero p { color: #fff !important; max-width: 850px; margin: 0; font-size: 1.04rem; }
-        .nf-eyebrow { color: #E6F2EB; text-transform: uppercase; letter-spacing: .14em;
+        .st-key-nf-page-hero h1 { color: #fff !important; font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 12px; }
+        .st-key-nf-page-hero [data-testid="stCaptionContainer"] p { color: #fff !important; max-width: 850px; font-size: 1.04rem; }
+        .nf-eyebrow { color: rgba(255,255,255,.88); text-transform: uppercase; letter-spacing: .14em;
             font-size: .75rem; font-weight: 800; margin-bottom: 12px; }
         .nf-section-kicker { color: var(--blue); text-transform: uppercase; letter-spacing: .13em;
             font-size: .72rem; font-weight: 800; margin-bottom: 6px; }
         .nf-score { font-size: 1.65rem; font-weight: 800; color: var(--blue); line-height: 1.1; }
         .nf-muted { color: var(--muted); }
-        [data-testid="stPageNav"] { background: transparent; gap: .3rem; }
-        [data-testid="stPageNav"] a {
-            min-height: 44px; padding: .45rem .85rem; border: 1px solid transparent;
-            border-radius: 12px; font-weight: 700; color: var(--navy);
+        [data-testid="stSidebarNav"] { background: transparent; gap: .25rem; }
+        [data-testid="stSidebarNav"] a {
+            min-height: 44px; padding: .45rem .75rem; border: 1px solid transparent;
+            border-radius: 10px; font-weight: 650; color: var(--ink);
             transition: background .18s ease, color .18s ease, box-shadow .18s ease,
                 border-color .18s ease, transform .18s ease;
         }
-        [data-testid="stPageNav"] a:hover {
-            background: linear-gradient(115deg, rgba(230,242,235,.96), rgba(255,255,255,.94));
-            border-color: rgba(35,122,82,.28); color: var(--navy);
-            box-shadow: 0 0 0 3px rgba(35,122,82,.08), 0 7px 18px rgba(23,76,60,.12);
+        [data-testid="stSidebarNav"] a:hover {
+            background: var(--mint); border-color: rgba(50,109,87,.24); color: var(--ink);
+            box-shadow: 0 0 0 2px rgba(35,122,82,.08);
             transform: translateY(-1px);
         }
-        [data-testid="stPageNav"] a[aria-current="page"] {
-            background: linear-gradient(115deg, #174C3C 0%, #237A52 100%);
-            border-color: rgba(23,76,60,.8); color: #fff !important;
-            box-shadow: 0 6px 16px rgba(23,76,60,.22);
+        [data-testid="stSidebarNav"] a[aria-current="page"] {
+            background: var(--mint); border-color: rgba(50,109,87,.24);
+            color: var(--ink) !important; border-left: 3px solid var(--green);
         }
-        [data-testid="stPageNav"] a[aria-current="page"] * { color: #fff !important; }
         .st-key-resident-complaint-total [data-testid="stMetric"] {
-            background: linear-gradient(130deg, #FFFFFF 0%, #F1F8F3 100%);
+            background: var(--paper);
             border-color: rgba(35,122,82,.22);
             box-shadow: 0 12px 28px rgba(23,76,60,.09);
         }
         .st-key-resident-complaint-total [data-testid="stMetricValue"] {
             color: var(--green); font-weight: 800;
         }
-        [data-testid="stSidebarNav"] a[aria-current="page"] {
-            background: var(--mint); color: var(--green); border-left: 3px solid var(--green);
+        .st-key-resident-primary-action a {
+            min-height: 44px; border-radius: 12px; padding: .65rem 1rem;
+            background: var(--primary-color) !important; color: #fff !important;
+            border: 1px solid var(--primary-color) !important; font-weight: 700;
         }
-        [data-testid="stSidebar"] { background: #FFFFFF; border-right: 1px solid var(--line); }
+        .st-key-resident-primary-action a * { color: #fff !important; }
+        [data-testid="stSidebar"] { background: var(--secondary-background-color, #FFFFFF); border-right: 1px solid var(--line); }
         [data-testid="stExpander"] { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
-        @media (max-width: 700px) {
+        @media (max-width: 1100px) {
             .block-container { padding: .75rem .85rem 2rem; }
             [data-testid="stHorizontalBlock"] { flex-wrap: wrap; gap: .8rem; }
             [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
                 min-width: min(100%, 20rem) !important; flex: 1 1 100% !important;
             }
-            [data-testid="stPageNav"] { max-width: 100%; overflow-x: visible; flex-wrap: wrap; }
-            .nf-hero { border-radius: 18px; }
+            [data-testid="stSidebarNav"] { max-width: 100%; overflow-x: visible; flex-wrap: wrap; }
+            .st-key-nf-page-hero { border-radius: 18px; }
             .nf-userbar { white-space: normal; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -285,17 +279,11 @@ def render_userbar(user: dict | None = None):
 
 
 def render_hero(eyebrow: str, title: str, description: str):
-    eyebrow, title, description = (escape(str(value)) for value in (eyebrow, title, description))
-    st.markdown(
-        f"""
-        <section class="nf-hero">
-          <div class="nf-eyebrow">{eyebrow}</div>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </section>
-        """,
-        unsafe_allow_html=True,
-    )
+    eyebrow = escape(str(eyebrow))
+    with st.container(key="nf-page-hero"):
+        st.markdown(f'<div class="nf-eyebrow">{eyebrow}</div>', unsafe_allow_html=True)
+        st.title(str(title))
+        st.caption(str(description))
 
 
 def require_permission(action: str):
@@ -307,7 +295,7 @@ def require_permission(action: str):
         render_hero("Staff access", "Sign in to continue",
                     "This section is for authorized staff. Sign in from the NagrikSetu overview to continue.")
         st.info("This staff page requires a signed-in account. Return to NagrikSetu to sign in or create an account.")
-        st.page_link("pages/0_Home.py", label="Go to NagrikSetu sign in", icon="🔐")
+        st.page_link("pages/0_Home.py", label="Go to NagrikSetu sign in", icon=":material/lock:")
         st.stop()
     try:
         user = authorize_user_action(user["id"], action)
@@ -315,7 +303,7 @@ def require_permission(action: str):
         apply_demo_style()
         render_hero("Staff access", "This page isn't available to your account",
                     f"Your {user.get('role', 'current')} role does not include this action.")
-        st.page_link("pages/0_Home.py", label="Return to NagrikSetu", icon="🏠")
+        st.page_link("pages/0_Home.py", label="Return to NagrikSetu", icon=":material/home:")
         st.stop()
     render_userbar(user)
     return user

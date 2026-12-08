@@ -22,28 +22,29 @@ else:
     for row in rows:
         with st.container(border=True):
             st.subheader(row["case_id"])
-            st.write(mask_text(row["original_text"]))
-            st.caption(f"Submitted {row['created_at']} · location: {row['location'] or 'not provided'}")
             status = row.get("last_decision") or "Under review"
             if row.get("open_requests"):
                 status = "Review requested"
             st.caption(f"Status: {status}")
-            suggestion = None
-            if row.get("top3"):
-                try:
-                    top3 = json.loads(row["top3"])
-                except (TypeError, json.JSONDecodeError):
-                    top3 = []
-                suggestion = top3[0].get("dept") if top3 else None
-            if suggestion and not row.get("abstained"):
-                st.write(f"Preliminary suggestion: **{suggestion}**")
-                try:
-                    explanation = generate_grounded_explanation(row["original_text"], suggestion)
-                    st.caption(f"Why this suggestion: {', '.join(explanation['grounded_keywords'])} matched {explanation['issue_type']}. This is an explanation of the suggestion, not a final decision.")
-                except (ValueError, TypeError):
-                    st.caption("A supported explanation is not available for this suggestion.")
-            elif row.get("abstained"):
-                st.info("No supported suggestion was available. The case remains for staff review.")
+            with st.expander(":material/description: Complaint details and suggestion", expanded=False):
+                st.write(mask_text(row["original_text"]))
+                st.caption(f"Submitted {row['created_at']} · location: {row['location'] or 'not provided'}")
+                suggestion = None
+                if row.get("top3"):
+                    try:
+                        top3 = json.loads(row["top3"])
+                    except (TypeError, json.JSONDecodeError):
+                        top3 = []
+                    suggestion = top3[0].get("dept") if top3 else None
+                if suggestion and not row.get("abstained"):
+                    st.write(f"Preliminary suggestion: **{suggestion}**")
+                    try:
+                        explanation = generate_grounded_explanation(row["original_text"], suggestion)
+                        st.caption(f"Why this suggestion: {', '.join(explanation['grounded_keywords'])} matched {explanation['issue_type']}. This is an explanation of the suggestion, not a final decision.")
+                    except (ValueError, TypeError):
+                        st.caption("A supported explanation is not available for this suggestion.")
+                elif row.get("abstained"):
+                    st.info("No supported suggestion was available. The case remains for staff review.")
             if row.get("final_dept"):
                 st.write(f"Latest staff decision: **{row['final_dept']}**")
             if row.get("open_requests"):
@@ -63,7 +64,7 @@ else:
                             "other": "Other",
                         }[value], key=f"review_category_{row['id']}")
                     reason = st.text_area("What should staff review?", key=f"review_reason_{row['id']}")
-                    submitted = st.form_submit_button("Request routing review")
+                    submitted = st.form_submit_button("Request routing review", type="primary")
                 if submitted:
                     try:
                         request_own_review(user["id"], row["id"], reason, user["email"], reason_category)

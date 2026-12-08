@@ -138,7 +138,7 @@ def require_login() -> dict:
     active = refresh_session(st.session_state)
     if not active:
         st.info("Sign in to open this page.")
-        st.page_link("pages/0_Home.py", label="Go to sign in", icon="🔐")
+        st.page_link("pages/0_Home.py", label="Go to sign in", icon=":material/lock:")
         st.stop()
     from .ui import render_userbar
     render_userbar(active)

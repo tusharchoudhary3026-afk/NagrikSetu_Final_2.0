@@ -24,7 +24,7 @@ st.warning(SIM_LABEL)
 
 st.subheader("Ledger integrity check")
 st.caption("Checks the SHA-256 event chain against the stored ledger. This detects content changes; it does not make the database tamper-proof.")
-if st.button("Verify ledger integrity", key="verify-ledger-integrity"):
+if st.button("Verify ledger integrity", key="verify-ledger-integrity", type="primary"):
     try:
         integrity = verify_ledger_integrity(user)
         if integrity["valid"]:
@@ -68,7 +68,7 @@ timeline = get_case_reassignment_timeline(pick["id"], actor_user=user)
 st.subheader("Timeline (append-only ledger)")
 if not timeline:
     st.caption("No ledger events for this case yet.")
-for e in timeline:
+for event_index, e in enumerate(timeline):
     stamp = next((str(e[k]) for k in e if any(s in k.lower() for s in ("time", "created", "_at", "ts"))), "")
     with st.container(border=True):
         st.markdown(f"{ICON.get(e['event_type'], '•')} **{escape(str(e['event_type']))}** · "
@@ -80,8 +80,12 @@ for e in timeline:
         if bits: st.caption(" · ".join(bits))
         if e.get("reason"): st.write(f"Reason: {mask_text(e['reason'])}")
         if e.get("details"):
-            try: st.caption(json.dumps(json.loads(e["details"])))
-            except Exception: st.caption(str(e["details"]))
+            try:
+                event_details = json.dumps(json.loads(e["details"]), ensure_ascii=False, indent=2)
+            except Exception:
+                event_details = str(e["details"])
+            with st.expander(f":material/data_object: Event details {event_index + 1}"):
+                st.code(event_details, language="json")
 
 st.subheader("Pattern flags (no blame)")
 b, r = ownership.detect_bounce(h), ownership.repeat_reassignment(h)

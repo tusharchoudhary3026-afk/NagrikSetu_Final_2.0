@@ -133,7 +133,7 @@ def render_staff_dashboard(user, service_areas=None):
         column.metric(label, summary[key])
 
     if feature_enabled("hotspots"):
-        with st.expander("Area activity · exploratory hotspot signals", expanded=False):
+        with st.expander(":material/monitoring: Area activity · exploratory hotspot signals", expanded=False):
             st.caption("Counts compare the latest 7 days with the preceding 7 days. Synthetic data and small samples do not establish a validated trend.")
             if not hotspots:
                 st.write("No hotspot summary is available for this service area and your department scope.")
@@ -148,7 +148,7 @@ def render_staff_dashboard(user, service_areas=None):
                         if item["issue"] in issues:
                             st.session_state["staff-inbox-issue"] = item["issue"]
                         st.rerun()
-            st.page_link("pages/13_Hotspots.py", label="Open hotspot analysis", icon="📈")
+            st.page_link("pages/13_Hotspots.py", label="Open hotspot analysis", icon=":material/monitoring:")
 
     st.subheader("Officer inbox")
     st.caption(f"{len(rows)} complaints in {active_area_name}, after role and department checks.")
@@ -167,7 +167,7 @@ def render_staff_dashboard(user, service_areas=None):
     status_default = st.session_state.get("staff-inbox-status", "All statuses")
     if status_default not in statuses and status_default != "All statuses":
         st.session_state["staff-inbox-status"] = "All statuses"
-    with st.expander("Search and filters", expanded=False):
+    with st.expander(":material/filter_list: Search and filters", expanded=False):
         search_col, status_col, issue_col, sort_col = st.columns([2, 1.2, 1.5, 1.5])
         search = search_col.text_input("Search case, text, or location", key="staff-inbox-search")
         status = status_col.selectbox("Status", ["All statuses", *statuses], key="staff-inbox-status")
@@ -238,7 +238,7 @@ def render_staff_dashboard(user, service_areas=None):
         st.divider()
         st.subheader(f"Selected complaint · {complaint['case_id']}")
         if verify_permission(user.get("role"), "can_review"):
-            with st.expander("Correct extracted fields"):
+            with st.expander(":material/edit_note: Correct extracted fields"):
                 st.caption("Changes are recorded as an append-only ledger event. Original complaint text and routing suggestions are not changed. Location text stays within the approved service-area assignment.")
                 issue_values = ["unknown", *(name for name, _ in ISSUE_CATEGORIES)]
                 current_issue = complaint.get("issue") or "unknown"
@@ -339,7 +339,7 @@ def render_staff_dashboard(user, service_areas=None):
                              caption=attachment["original_name"])
                 except (PermissionError, ValueError) as exc:
                     st.caption(f"Attachment unavailable: {exc}")
-        with st.expander("Immutable case timeline", expanded=False):
+        with st.expander(":material/history: Immutable case timeline", expanded=False):
             for item in detail["timeline"]:
                 actor = item.get("actor") or "system"
                 reason = item.get("reason") or ""

@@ -41,58 +41,58 @@ with st.container(border=True, key="public-complaint-form"):
     
     voice_enabled = feature_enabled("voice")
     if voice_enabled:
-        st.markdown("### 🎙️ Voice Intake (Powered by Sarvam AI)")
-        st.caption("Record your complaint voice note in Hindi, English, or Hinglish.")
-        speech_language = st.selectbox(
-            "Spoken language", ["Auto-detect", "Hindi", "English", "Hinglish"],
-            key="public-speech-language",
-        )
-        language_code = {"Hindi": "hi-IN", "English": "en-IN"}.get(speech_language, "unknown")
-        voice_ready = sarvam_configured()
-        if not voice_ready:
-            st.warning("Voice transcription is not configured. Add a valid SARVAM_API_KEY to .env or .streamlit/secrets.toml, then refresh the page.")
-        
-        audio_value = st.audio_input("Record your complaint voice note", sample_rate=16000,
-                                     key="public_sarvam_audio_recorder", disabled=not voice_ready)
-        
-        if audio_value is not None and voice_ready:
-            audio_bytes = audio_value.getvalue()
-            audio_digest = hashlib.sha256(language_code.encode("ascii") + b"\0" + audio_bytes).hexdigest()
-            digest_key = "public_last_audio_digest"
-            error_key = "public_audio_transcription_error"
-            if audio_digest != st.session_state.get(digest_key):
-                st.session_state[digest_key] = audio_digest
-                st.session_state.pop(error_key, None)
-                with st.spinner("Transcribing audio via Sarvam AI..."):
-                    try:
-                        transcript = transcribe_audio(
-                            audio_bytes, audio_value.name, language_code=language_code)
-                        if transcript:
-                            st.session_state["public_complaint_text"] = transcript
-                            st.session_state.pop(error_key, None)
-                            st.success("Audio transcribed successfully! You can review or edit the text below.")
-                            st.rerun()
-                    except ValueError as exc:
-                        st.session_state[error_key] = str(exc)
-                        st.error(str(exc))
-                        if st.button("Retry transcription", key="retry-public-transcription"):
-                            st.session_state.pop(digest_key, None)
-                            st.rerun()
-                    except Exception:
-                        st.session_state[error_key] = "Transcription failed unexpectedly. Please retry the recording."
-                        logging.getLogger(__name__).exception("Public voice transcription failed")
-                        st.error(st.session_state[error_key])
-                        if st.button("Retry transcription", key="retry-public-transcription"):
-                            st.session_state.pop(digest_key, None)
-                            st.rerun()
-            elif st.session_state.get(error_key):
-                st.error(st.session_state[error_key])
-                if st.button("Retry transcription", key="retry-public-transcription"):
-                    st.session_state.pop(digest_key, None)
-                    st.rerun()
-        else:
-            st.session_state.pop("public_last_audio_digest", None)
-            st.session_state.pop("public_audio_transcription_error", None)
+        with st.expander(":material/mic: Optional voice note", expanded=False):
+            st.caption("Record your complaint voice note in Hindi, English, or Hinglish.")
+            speech_language = st.selectbox(
+                "Spoken language", ["Auto-detect", "Hindi", "English", "Hinglish"],
+                key="public-speech-language",
+            )
+            language_code = {"Hindi": "hi-IN", "English": "en-IN"}.get(speech_language, "unknown")
+            voice_ready = sarvam_configured()
+            if not voice_ready:
+                st.warning("Voice transcription is not configured. Add a valid SARVAM_API_KEY to .env or .streamlit/secrets.toml, then refresh the page.")
+
+            audio_value = st.audio_input("Record your complaint voice note", sample_rate=16000,
+                                         key="public_sarvam_audio_recorder", disabled=not voice_ready)
+
+            if audio_value is not None and voice_ready:
+                audio_bytes = audio_value.getvalue()
+                audio_digest = hashlib.sha256(language_code.encode("ascii") + b"\0" + audio_bytes).hexdigest()
+                digest_key = "public_last_audio_digest"
+                error_key = "public_audio_transcription_error"
+                if audio_digest != st.session_state.get(digest_key):
+                    st.session_state[digest_key] = audio_digest
+                    st.session_state.pop(error_key, None)
+                    with st.spinner("Transcribing audio via Sarvam AI..."):
+                        try:
+                            transcript = transcribe_audio(
+                                audio_bytes, audio_value.name, language_code=language_code)
+                            if transcript:
+                                st.session_state["public_complaint_text"] = transcript
+                                st.session_state.pop(error_key, None)
+                                st.success("Audio transcribed successfully! You can review or edit the text below.")
+                                st.rerun()
+                        except ValueError as exc:
+                            st.session_state[error_key] = str(exc)
+                            st.error(str(exc))
+                            if st.button("Retry transcription", key="retry-public-transcription"):
+                                st.session_state.pop(digest_key, None)
+                                st.rerun()
+                        except Exception:
+                            st.session_state[error_key] = "Transcription failed unexpectedly. Please retry the recording."
+                            logging.getLogger(__name__).exception("Public voice transcription failed")
+                            st.error(st.session_state[error_key])
+                            if st.button("Retry transcription", key="retry-public-transcription"):
+                                st.session_state.pop(digest_key, None)
+                                st.rerun()
+                elif st.session_state.get(error_key):
+                    st.error(st.session_state[error_key])
+                    if st.button("Retry transcription", key="retry-public-transcription"):
+                        st.session_state.pop(digest_key, None)
+                        st.rerun()
+            else:
+                st.session_state.pop("public_last_audio_digest", None)
+                st.session_state.pop("public_audio_transcription_error", None)
     with st.form("public_complaint"):
         text = st.text_area("What is the problem?", height=140,
                             max_chars=intake.MAX_COMPLAINT_CHARS,
@@ -100,15 +100,20 @@ with st.container(border=True, key="public-complaint-form"):
                             key="public_complaint_text")
         location = st.text_input("Street or nearby landmark (optional)", placeholder="Street, building, or nearby landmark")
         photos_enabled = feature_enabled("photos")
-        attachments = st.file_uploader("Add up to 3 photos (optional)", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
-                                       help="JPEG, PNG or WEBP · up to 5 MB each. Photos provide context only and are never analyzed.",
-                                       disabled=not photos_enabled)
         encryption = attachment_encryption_status()
+        with st.expander(":material/add_a_photo: Optional photo evidence", expanded=False):
+            attachments = st.file_uploader("Add up to 3 photos", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
+                                           help="JPEG, PNG or WEBP · up to 5 MB each. Photos provide context only and are never analyzed.",
+                                           disabled=not photos_enabled)
         if photos_enabled and not encryption["configured"]:
             st.info("Secure photo upload is currently unavailable. You can still submit the complaint without photos.")
         if not photos_enabled:
             st.info("Photo evidence is disabled by configuration.")
-        submitted = st.form_submit_button("Review extracted details", type="primary", width="stretch")
+        submitted = st.form_submit_button(
+            "Review extracted details",
+            type="secondary" if st.session_state.get("public_intake_preview") else "primary",
+            width="stretch",
+        )
     if submitted:
         # A new intake must start with its own extracted values. Streamlit keeps
         # keyed widgets across reruns, which otherwise carries an old category

@@ -18,3 +18,28 @@ primaryColor = "#326D57"
 backgroundColor = "#F7F8F6"
 secondaryBackgroundColor = "#FFFFFF"
 textColor = "#172B23"
+font = "sans serif"
+
+[theme.light]
+primaryColor = "#326D57"
+backgroundColor = "#F7F8F6"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#172B23"
+
+[theme.light.sidebar]
+primaryColor = "#326D57"
+backgroundColor = "#EEF2EF"
+secondaryBackgroundColor = "#F7F8F6"
+textColor = "#172B23"
+
+[theme.dark]
+primaryColor = "#1F6544"
+backgroundColor = "#101A15"
+secondaryBackgroundColor = "#1A2720"
+textColor = "#EEF5EF"
+
+[theme.dark.sidebar]
+primaryColor = "#1F6544"
+backgroundColor = "#17231C"
+secondaryBackgroundColor = "#1A2720"
+textColor = "#EEF5EF"

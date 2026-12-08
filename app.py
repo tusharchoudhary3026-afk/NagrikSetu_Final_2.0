@@ -1,4 +1,4 @@
-"""NagrikSetu sign-in shell and role-aware top navigation."""
+"""NagrikSetu sign-in shell and role-aware sidebar navigation."""
 import base64
 from pathlib import Path
 
@@ -14,6 +14,8 @@ from core.db import init_db
 from core.config import feature_enabled
 from core.password_policy import score_password
 from core.ui import apply_demo_style, render_userbar
+from core.geo import is_geography_admin
+from core.geo_ui import render_staff_area_sidebar
 
 
 def _reset_staff_registration():
@@ -22,7 +24,7 @@ def _reset_staff_registration():
 
 
 st.set_page_config(page_title="NagrikSetu | Civic grievance support", page_icon="🧭",
-                   layout="wide", initial_sidebar_state="collapsed")
+                   layout="wide", initial_sidebar_state="expanded")
 st.session_state["_nagriksetu_userbar_rendered"] = False
 st.session_state["_nagriksetu_style_rendered"] = False
 init_db()
@@ -63,94 +65,133 @@ active = refresh_session(st.session_state) if cached else None
 
 user = st.session_state.get("authenticated_user")
 
+if user:
+    st.logo("assets/nagriksetu-mark.svg", size="large", link=None,
+            icon_image="assets/nagriksetu-mark.svg")
+    with st.sidebar:
+        st.markdown("**NagrikSetu**")
+
 
 def _page(path, title, icon, *, default=False, visibility="visible"):
-    return st.Page(path, title=title, icon=icon, default=default, visibility=visibility)
+    return st.Page(path, title=title, icon=f":material/{icon}:", default=default,
+                   visibility=visibility)
+
+
+def _hidden_pages(*, include_resident=True):
+    """Keep every existing route registered while role navigation stays focused."""
+    pages = {
+        "Work": [
+            _page("pages/1_Intake.py", "Intake", "edit_note", visibility="hidden"),
+            _page("pages/6_Inbox.py", "Inbox", "inbox", visibility="hidden"),
+        ],
+        "Review": [
+            _page("pages/2_Review.py", "Human review", "rate_review", visibility="hidden"),
+            _page("pages/3_Challenge.py", "Challenges", "gavel", visibility="hidden"),
+            _page("pages/11_Request_Review_Queue.py", "Review requests", "rule", visibility="hidden"),
+            _page("pages/9_Duplicates.py", "Duplicates", "content_copy", visibility="hidden"),
+            _page("pages/7_Replay.py", "Case replay", "history", visibility="hidden"),
+        ],
+        "Insights": [
+            _page("pages/17_geo_Map.py", "Geo Map", "map", visibility="hidden"),
+            _page("pages/13_Hotspots.py", "Hotspots", "monitoring", visibility="hidden"),
+            _page("pages/4_Evaluation.py", "Evaluation", "analytics", visibility="hidden"),
+        ],
+        "Data quality": [
+            _page("pages/5_Relabel.py", "Relabelling", "sell", visibility="hidden"),
+            _page("pages/14_Correction_Dataset.py", "Correction dataset", "fact_check", visibility="hidden"),
+            _page("pages/15_Model_Evaluation.py", "Model evaluation", "science", visibility="hidden"),
+        ],
+        "Administration": [
+            _page("pages/12_Area_Access_Admin.py", "Area access", "location_on", visibility="hidden"),
+            _page("pages/16_Users_Roles.py", "Users & roles", "group", visibility="hidden"),
+            _page("pages/9_Security.py", "Security status", "verified_user", visibility="hidden"),
+        ],
+    }
+    if include_resident:
+        pages["Work"].extend([
+            _page("pages/10_Public_Portal.py", "Submit complaint", "add_location_alt", visibility="hidden"),
+            _page("pages/8_Request_Review.py", "My complaints", "assignment_turned_in", visibility="hidden"),
+        ])
+        pages["Work"].insert(0, _page("pages/0_Home.py", "Overview", "home", default=True, visibility="hidden"))
+    return pages
 
 
 if user and user.get("role") == "public":
-    nav_pages = [
-        _page("pages/0_Home.py", "Home", "🏠", default=True),
-        _page("pages/10_Public_Portal.py", "Submit complaint", "📝"),
-        _page("pages/8_Request_Review.py", "My complaints", "🙋"),
-        _page("pages/1_Intake.py", "Complain here", "📝", visibility="hidden"),
-        _page("pages/6_Inbox.py", "Inbox", "📥", visibility="hidden"),
-        _page("pages/2_Review.py", "Review", "🔎", visibility="hidden"),
-        _page("pages/9_Duplicates.py", "Duplicates", "🔗", visibility="hidden"),
-        _page("pages/3_Challenge.py", "Challenge / request queue", "⚖️", visibility="hidden"),
-        _page("pages/11_Request_Review_Queue.py", "Request review queue", "📨", visibility="hidden"),
-        _page("pages/7_Replay.py", "Case replay", "🎞️", visibility="hidden"),
-        _page("pages/4_Evaluation.py", "Evaluation", "📊", visibility="hidden"),
-        _page("pages/5_Relabel.py", "Relabel", "🏷️", visibility="hidden"),
-        _page("pages/9_Security.py", "Security status", "🔐", visibility="hidden"),
-        _page("pages/12_Area_Access_Admin.py", "Area access requests", "📍", visibility="hidden"),
-        _page("pages/13_Hotspots.py", "Hotspots", "📈", visibility="hidden"),
-        _page("pages/14_Correction_Dataset.py", "Correction dataset", "🧪", visibility="hidden"),
-        _page("pages/15_Model_Evaluation.py", "Model evaluation", "📊", visibility="hidden"),
-        _page("pages/16_Users_Roles.py", "Users & roles", "👥", visibility="hidden"),
-    ]
-    router = st.navigation(nav_pages, position="top")
+    nav_pages = {
+        "Resident": [
+            _page("pages/0_Home.py", "Home", "home", default=True),
+            _page("pages/10_Public_Portal.py", "Submit complaint", "add_location_alt"),
+            _page("pages/8_Request_Review.py", "My complaints", "assignment_turned_in"),
+        ],
+        **_hidden_pages(include_resident=False),
+    }
+    router = st.navigation(nav_pages, position="sidebar", expanded=True)
 elif user:
     can_review = verify_permission(user["role"], "can_review")
     can_audit = verify_permission(user["role"], "can_audit")
+    can_manage_areas = (user.get("role") in {"government", "reviewer"}
+                        and is_geography_admin(user.get("email", "")))
     router = st.navigation({
-        "Complaints": [
-            _page("pages/0_Home.py", "Overview", "🏠", default=True),
-            _page("pages/1_Intake.py", "Complain here", "📝",
+        "Work": [
+            _page("pages/0_Home.py", "Overview", "home", default=True),
+            _page("pages/6_Inbox.py", "Inbox", "inbox", visibility="visible" if can_audit else "hidden"),
+            _page("pages/1_Intake.py", "Intake", "edit_note",
                   visibility="visible" if verify_permission(user["role"], "can_intake") else "hidden"),
-            _page("pages/6_Inbox.py", "Inbox", "📥", visibility="visible" if can_audit else "hidden"),
-            _page("pages/10_Public_Portal.py", "Submit & track", "📝", visibility="hidden"),
-            _page("pages/8_Request_Review.py", "My complaints", "🙋", visibility="hidden"),
+            _page("pages/10_Public_Portal.py", "Submit complaint", "add_location_alt", visibility="hidden"),
+            _page("pages/8_Request_Review.py", "My complaints", "assignment_turned_in", visibility="hidden"),
         ],
         "Review": [
-            _page("pages/2_Review.py", "Review", "🔎", visibility="visible" if can_review else "hidden"),
-            _page("pages/9_Duplicates.py", "Duplicates", "🔗", visibility="visible" if can_review else "hidden"),
-            _page("pages/3_Challenge.py", "Challenge", "⚖️", visibility="visible" if can_review else "hidden"),
-            _page("pages/11_Request_Review_Queue.py", "Request review queue", "📨", visibility="visible" if can_review else "hidden"),
-            _page("pages/7_Replay.py", "Case replay", "🎞️", visibility="visible" if can_audit else "hidden"),
+            _page("pages/2_Review.py", "Human review", "rate_review", visibility="visible" if can_review else "hidden"),
+            _page("pages/3_Challenge.py", "Challenges", "gavel", visibility="visible" if can_review else "hidden"),
+            _page("pages/11_Request_Review_Queue.py", "Review requests", "rule", visibility="visible" if can_review else "hidden"),
+            _page("pages/9_Duplicates.py", "Duplicates", "content_copy", visibility="visible" if can_review else "hidden"),
+            _page("pages/7_Replay.py", "Case replay", "history", visibility="visible" if can_audit else "hidden"),
         ],
         "Insights": [
-            _page("pages/4_Evaluation.py", "Evaluation", "📊", visibility="visible" if can_audit else "hidden"),
-            _page("pages/5_Relabel.py", "Relabel", "🏷️", visibility="visible" if can_review else "hidden"),
-            _page("pages/9_Security.py", "Security status", "🔐", visibility="visible" if verify_permission(user["role"], "can_view_security") else "hidden"),
-            _page("pages/12_Area_Access_Admin.py", "Area access requests", "📍", visibility="hidden"),
-            _page("pages/13_Hotspots.py", "Hotspots", "📈", visibility="visible" if feature_enabled("hotspots") and verify_permission(user["role"], "can_view_hotspots") else "hidden"),
-            
-            # 👇 Yahan add karein (Sirf Government/Staff ke liye visible rahega)
-            _page("pages/17_geo_Map.py", "Geo Map & Hotspots", "🗺️",
-                  visibility="visible" if verify_permission(user["role"], "can_view_hotspots") else "hidden"),
-            
-            _page("pages/14_Correction_Dataset.py", "Correction dataset", "🧪", visibility="visible" if feature_enabled("learning") and verify_permission(user["role"], "can_manage_corrections") else "hidden"),
-            _page("pages/15_Model_Evaluation.py", "Model evaluation", "📊", visibility="visible" if feature_enabled("learning") and verify_permission(user["role"], "can_view_model_eval") else "hidden"),
-            _page("pages/16_Users_Roles.py", "Users & roles", "👥", visibility="visible" if verify_permission(user["role"], "can_audit") else "hidden"),
+            _page("pages/17_geo_Map.py", "Geo Map", "map", visibility="visible" if verify_permission(user["role"], "can_view_hotspots") else "hidden"),
+            _page("pages/13_Hotspots.py", "Hotspots", "monitoring", visibility="visible" if feature_enabled("hotspots") and verify_permission(user["role"], "can_view_hotspots") else "hidden"),
+            _page("pages/4_Evaluation.py", "Evaluation", "analytics", visibility="visible" if can_audit else "hidden"),
         ],
-    }, position="top")
+        "Data quality": [
+            _page("pages/5_Relabel.py", "Relabelling", "sell", visibility="visible" if can_review else "hidden"),
+            _page("pages/14_Correction_Dataset.py", "Correction dataset", "fact_check", visibility="visible" if feature_enabled("learning") and verify_permission(user["role"], "can_manage_corrections") else "hidden"),
+            _page("pages/15_Model_Evaluation.py", "Model evaluation", "science", visibility="visible" if feature_enabled("learning") and verify_permission(user["role"], "can_view_model_eval") else "hidden"),
+        ],
+        "Administration": [
+            _page("pages/12_Area_Access_Admin.py", "Area access", "location_on", visibility="visible" if can_manage_areas else "hidden"),
+            _page("pages/16_Users_Roles.py", "Users & roles", "group", visibility="visible" if can_audit else "hidden"),
+            _page("pages/9_Security.py", "Security status", "verified_user", visibility="visible" if verify_permission(user["role"], "can_view_security") else "hidden"),
+        ],
+    }, position="sidebar", expanded=True)
 else:
     # Keep the sign-in view clean: no application pages are exposed before login.
     guest_pages = [
-        st.Page(lambda: None, title="Sign in", icon="🔐", url_path="sign-in",
+        st.Page(lambda: None, title="Sign in", icon=":material/lock:", url_path="sign-in",
                 default=True, visibility="hidden"),
-        _page("pages/0_Home.py", "Overview", "🏠", visibility="hidden"),
-        _page("pages/10_Public_Portal.py", "Submit & track", "📝", visibility="hidden"),
-        _page("pages/8_Request_Review.py", "My complaints", "🙋", visibility="hidden"),
-        _page("pages/1_Intake.py", "Complain here", "📝", visibility="hidden"),
-        _page("pages/6_Inbox.py", "Inbox", "📥", visibility="hidden"),
-        _page("pages/2_Review.py", "Review", "🔎", visibility="hidden"),
-        _page("pages/9_Duplicates.py", "Duplicates", "🔗", visibility="hidden"),
-        _page("pages/3_Challenge.py", "Challenge / request queue", "⚖️", visibility="hidden"),
-        _page("pages/11_Request_Review_Queue.py", "Request review queue", "📨", visibility="hidden"),
-        _page("pages/7_Replay.py", "Case replay", "🎞️", visibility="hidden"),
-        _page("pages/4_Evaluation.py", "Evaluation", "📊", visibility="hidden"),
-        _page("pages/5_Relabel.py", "Relabel", "🏷️", visibility="hidden"),
-        _page("pages/9_Security.py", "Security status", "🔐", visibility="hidden"),
-        _page("pages/12_Area_Access_Admin.py", "Area access requests", "📍", visibility="hidden"),
-        _page("pages/13_Hotspots.py", "Hotspots", "📈", visibility="hidden"),
-        _page("pages/14_Correction_Dataset.py", "Correction dataset", "🧪", visibility="hidden"),
-        _page("pages/15_Model_Evaluation.py", "Model evaluation", "📊", visibility="hidden"),
-        _page("pages/16_Users_Roles.py", "Users & roles", "👥", visibility="hidden"),
+        _page("pages/0_Home.py", "Overview", "home", visibility="hidden"),
+        _page("pages/10_Public_Portal.py", "Submit & track", "add_location_alt", visibility="hidden"),
+        _page("pages/8_Request_Review.py", "My complaints", "assignment_turned_in", visibility="hidden"),
+        _page("pages/1_Intake.py", "Complain here", "edit_note", visibility="hidden"),
+        _page("pages/6_Inbox.py", "Inbox", "inbox", visibility="hidden"),
+        _page("pages/2_Review.py", "Review", "rate_review", visibility="hidden"),
+        _page("pages/9_Duplicates.py", "Duplicates", "content_copy", visibility="hidden"),
+        _page("pages/3_Challenge.py", "Challenge / request queue", "gavel", visibility="hidden"),
+        _page("pages/11_Request_Review_Queue.py", "Request review queue", "rule", visibility="hidden"),
+        _page("pages/7_Replay.py", "Case replay", "history", visibility="hidden"),
+        _page("pages/4_Evaluation.py", "Evaluation", "analytics", visibility="hidden"),
+        _page("pages/5_Relabel.py", "Relabel", "sell", visibility="hidden"),
+        _page("pages/9_Security.py", "Security status", "verified_user", visibility="hidden"),
+        _page("pages/12_Area_Access_Admin.py", "Area access requests", "location_on", visibility="hidden"),
+        _page("pages/13_Hotspots.py", "Hotspots", "monitoring", visibility="hidden"),
+        _page("pages/14_Correction_Dataset.py", "Correction dataset", "fact_check", visibility="hidden"),
+        _page("pages/15_Model_Evaluation.py", "Model evaluation", "science", visibility="hidden"),
+        _page("pages/16_Users_Roles.py", "Users & roles", "group", visibility="hidden"),
     ]
-    router = st.navigation(guest_pages,
-                           position="hidden")
+    router = st.navigation(guest_pages, position="hidden")
+
+
+if user and user.get("role") != "public":
+    render_staff_area_sidebar(user)
 
 
 if user:
@@ -159,38 +200,32 @@ if user:
     render_userbar(user)
 else:
     apply_demo_style()
-    background_path = Path(__file__).parent / "assets" / "login-background.jpg"
+    background_path = Path(__file__).parent / "assets" / "login-background.png"
     background_data = base64.b64encode(background_path.read_bytes()).decode("ascii")
     st.markdown(f"""
     <style>
-      .stApp {{
-        background-image: linear-gradient(rgba(245, 250, 252, .20), rgba(245, 250, 252, .20)),
-          url("data:image/jpeg;base64,{background_data}");
+      .stApp, [data-testid="stAppViewContainer"] {{
+        background-image: linear-gradient(rgba(247, 248, 246, .18), rgba(247, 248, 246, .18)),
+          url("data:image/png;base64,{background_data}");
         background-position: center;
         background-size: cover;
         background-attachment: fixed;
       }}
+      [data-testid="stMain"] {{ background: transparent; }}
       .stMainBlockContainer {{ max-width: 760px; padding-top: 12vh; }}
       .st-key-login-welcome {{
         padding: clamp(2rem, 7vw, 5rem) clamp(1.5rem, 6vw, 4rem);
         text-align: center;
-        border: 1px solid rgba(255,255,255,.72);
+        border: 1px solid var(--border-color, rgba(255,255,255,.72));
         border-radius: 28px;
-        background: rgba(255,255,255,.76);
+        background: var(--secondary-background-color);
         box-shadow: 0 24px 70px rgba(20, 62, 75, .16);
         backdrop-filter: blur(10px);
       }}
-      .login-welcome-title {{
-        margin: 0 0 2rem;
-        color: #174f40;
-        font-size: clamp(2.2rem, 6vw, 4rem);
-        font-weight: 750;
-        letter-spacing: -.04em;
-      }}
       .st-key-login-welcome button {{ min-height: 3.25rem; border-radius: 12px; }}
       .st-key-login-welcome button[kind="primary"] {{
-        background: linear-gradient(115deg, #175344, #27845f);
-        border-color: #175344;
+        background: var(--primary-color);
+        border-color: var(--primary-color);
       }}
       @media (max-width: 640px) {{ .stMainBlockContainer {{ padding-top: 7vh; }} }}
     </style>
@@ -202,8 +237,7 @@ else:
 
     if login_view == "welcome":
         with st.container(key="login-welcome"):
-            st.markdown('<h1 class="login-welcome-title">Welcome to NagrikSetu</h1>',
-                        unsafe_allow_html=True)
+            st.title("Welcome to NagrikSetu")
             sign_in_col, sign_up_col = st.columns(2, gap="medium")
             if sign_in_col.button("Sign in", type="primary", width="stretch", key="welcome-signin"):
                 st.session_state["login_view"] = "signin"
@@ -236,13 +270,13 @@ else:
                      else "Create a NagrikSetu account")
             auth_signin_col, auth_signup_col = st.columns(2, gap="medium")
             if auth_signin_col.button(
-                "Sign in", type="primary" if login_view == "signin" else "secondary",
+                "Sign in", type="secondary",
                 width="stretch", key="auth-switch-signin",
             ):
                 st.session_state["login_view"] = "signin"
                 st.rerun()
             if auth_signup_col.button(
-                "Sign up", type="primary" if login_view == "signup" else "secondary",
+                "Sign up", type="secondary",
                 width="stretch", key="auth-switch-signup",
             ):
                 st.session_state["login_view"] = "signup"
@@ -411,7 +445,7 @@ if user:
     position: fixed;
     bottom: 25px;
     right: 25px;
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    background: var(--primary-color, #326D57);
     color: white !important;
     padding: 10px 18px;
     border-radius: 50px;

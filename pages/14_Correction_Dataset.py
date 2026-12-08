@@ -32,13 +32,14 @@ summary = st.columns(3)
 summary[0].metric("Corrections shown", len(rows))
 summary[1].metric("Verified", sum(row.get("review_status") == "verified" for row in rows))
 summary[2].metric("Excluded / disputed", sum(row.get("review_status") == "rejected" for row in rows))
-st.dataframe(pd.DataFrame([{
-    "Case": row["case_id"], "Area": row.get("area_name") or row.get("location") or "Unknown",
-    "Issue": row.get("issue") or "Unknown", "Suggested": row.get("suggested_dept") or "Unknown",
-    "Reviewer label": row["correct_dept"], "Reason": row.get("reason") or "Not recorded",
-    "Provenance": row.get("label_source") or "Unknown", "Review status": row.get("review_status") or "Unreviewed",
-    "Reviewed by": row.get("reviewed_by") or "—", "Created": row["created_at"],
-} for row in rows]), hide_index=True, width="stretch")
+with st.expander(":material/table_view: Full correction records", expanded=False):
+    st.dataframe(pd.DataFrame([{
+        "Case": row["case_id"], "Area": row.get("area_name") or row.get("location") or "Unknown",
+        "Issue": row.get("issue") or "Unknown", "Suggested": row.get("suggested_dept") or "Unknown",
+        "Reviewer label": row["correct_dept"], "Reason": row.get("reason") or "Not recorded",
+        "Provenance": row.get("label_source") or "Unknown", "Review status": row.get("review_status") or "Unreviewed",
+        "Reviewed by": row.get("reviewed_by") or "—", "Created": row["created_at"],
+    } for row in rows]), hide_index=True, width="stretch")
 
 st.subheader("Verify or exclude a correction")
 options = {f"{row['case_id']} · {row['correct_dept']} · {row.get('label_source') or 'unknown source'}": row
@@ -49,7 +50,7 @@ with st.form("correction_review_form"):
                         format_func=lambda value: "Include after verification" if value == "verified"
                         else "Exclude / disputed")
     reason = st.text_area("Review reason (required)")
-    submitted = st.form_submit_button("Save review decision")
+    submitted = st.form_submit_button("Save review decision", type="primary")
 if submitted:
     correction = options[selected]
     try:

@@ -44,7 +44,7 @@ for challenge in open_challenges:
         st.write(f"Current department: {detail['current_department'] or 'Not assigned'} · "
                  f"Suggested department: {detail['suggested_department'] or 'No supported suggestion'}")
         if detail["routing_history"]:
-            with st.expander("Routing evidence and prior decisions"):
+            with st.expander(":material/history: Routing evidence and prior decisions"):
                 for event in detail["routing_history"]:
                     st.caption(f"{event['method']} · {event['created_at']} · "
                                f"{'Manual review required' if event['abstained'] else 'Recommendation only'}")

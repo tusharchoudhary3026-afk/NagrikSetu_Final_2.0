@@ -1,0 +1,47 @@
+[
+  {
+    "kind": "http",
+    "status": 404,
+    "url": "http://127.0.0.1:55553/Public_Portal/_stcore/health"
+  },
+  {
+    "kind": "console",
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "kind": "http",
+    "status": 404,
+    "url": "http://127.0.0.1:55553/Public_Portal/_stcore/host-config"
+  },
+  {
+    "kind": "console",
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "kind": "journey",
+    "step": "refresh_while_logged_in",
+    "result": "signed_out"
+  },
+  {
+    "kind": "http",
+    "status": 404,
+    "url": "http://127.0.0.1:55553/Public_Portal/_stcore/health"
+  },
+  {
+    "kind": "console",
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "kind": "http",
+    "status": 404,
+    "url": "http://127.0.0.1:55553/Public_Portal/_stcore/host-config"
+  },
+  {
+    "kind": "console",
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  }
+]

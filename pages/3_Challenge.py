@@ -19,7 +19,7 @@ if rows:
     st.subheader("Staff challenge")
     pick = st.selectbox("Case", rows, format_func=lambda r: f"{r['case_id']} | {mask_text(r['original_text'])[:50]}")
     why = st.text_area("Why should this route be reviewed?", key="staff_challenge_reason")
-    if st.button("Send staff challenge"):
+    if st.button("Send staff challenge", type="primary"):
         try:
             create_challenge(pick["id"], "staff", why, actor_email=user.get("email"), actor_user=user)
             st.success("Added to the reviewer queue and case history.")

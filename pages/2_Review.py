@@ -184,7 +184,7 @@ if pending_splits and not children:
             st.warning("An added sub-issue must be an exact span of the original complaint.")
     edit_reason = st.text_input("Reason for editing this split (required only if you change it)",
                                 key=f"review-split-reason-{pick['id']}")
-    if st.button("Confirm split", key=f"confirm-split-{pick['id']}", type="primary"):
+    if st.button("Confirm split", key=f"confirm-split-{pick['id']}"):
         try:
             if len(edited_parts) < 2:
                 raise ValueError("Keep at least two sub-issues, or leave the complaint intact.")
@@ -283,15 +283,15 @@ if candidates:
 else:
     st.info("No possible candidates found. Missing location or time may limit matching.")
 try:
-    st.page_link("pages/9_Duplicates.py", label="Open duplicate review", icon="🔎")
+    st.page_link("pages/9_Duplicates.py", label="Open duplicate review", icon=":material/content_copy:")
 except StreamlitPageNotFoundError:
     # Also allow this page to be smoke-tested directly outside app.py navigation.
     st.caption("Open Duplicates from the Review menu.")
 
-st.subheader("Ledger (append-only)")
 h = history(pick["id"], actor_user=user)
-st.dataframe([{**event, "reason": mask_text(event.get("reason", ""))} for event in h],
-             width="stretch", hide_index=True)
+with st.expander(":material/history: Full decision ledger", expanded=False):
+    st.dataframe([{**event, "reason": mask_text(event.get("reason", ""))} for event in h],
+                 width="stretch", hide_index=True)
 bounce, repeats = detect_bounce(h), repeat_reassignment(h)
 if bounce:
     st.warning(f"Transfer pattern flagged (no blame): {bounce['pattern']}")
@@ -306,7 +306,7 @@ pending = fetch_all("SELECT c.id,c.text,c.wrong_dept,c.correct_dept,c.reason,c.r
 if not pending:
     st.caption("No unverified corrections.")
 for correction in pending:
-    with st.expander(f"Correction #{correction['id']} · {correction['wrong_dept']} → {correction['correct_dept']}"):
+    with st.expander(f":material/fact_check: Correction #{correction['id']} · {correction['wrong_dept']} → {correction['correct_dept']}"):
         st.write(mask_text(correction["text"]))
         st.caption(f"Reason code: {correction['reason_code']} · Provenance: {correction['label_source']}")
         verification_reason = st.text_input("Verification note", key=f"verify-note-{correction['id']}")

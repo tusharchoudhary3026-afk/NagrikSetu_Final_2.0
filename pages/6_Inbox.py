@@ -53,6 +53,7 @@ df["duplicate_review"] = df.apply(
 df["text"] = df["original_text"].apply(lambda t: mask_text(t)[:90])
 df["created_day"] = pd.to_datetime(df["created_at"], errors="coerce").dt.date
 
+st.subheader("Filter complaints")
 c1, c2, c3 = st.columns(3)
 area_options = sorted(df["area_name"].dropna().unique()) if "area_name" in df else []
 area = st.selectbox("Assigned area", ["All assigned areas"] + area_options)
@@ -78,6 +79,7 @@ m1.metric("Shown", f"{len(view)} of {len(df)}")
 m2.metric("Needs review", int((view["status"] == "needs review").sum()))
 m3.metric("Open challenges", int(view["open_challenges"].sum()))
 
+st.subheader("Matching complaints")
 st.dataframe(view[["case_id", "state_name", "city_name", "area_name", "kind", "channel", "language", "location", "issue",
                    "uncertain", "status", "split_status", "duplicate_review", "open_challenges", "text"]],
              width="stretch", hide_index=True)

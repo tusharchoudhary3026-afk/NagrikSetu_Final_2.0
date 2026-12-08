@@ -17,7 +17,7 @@ def test_logged_out_app_shell_keeps_navigation_registered_and_shows_login(monkey
     root = Path(__file__).resolve().parent.parent
     app = AppTest.from_file(root / "app.py", default_timeout=20).run()
     assert not app.exception
-    assert any("Welcome to NagrikSetu" in element.value for element in app.markdown)
+    assert any("Welcome to NagrikSetu" in element.value for element in app.title)
     app.button(key="welcome-signup").click().run()
     assert any(element.label == "Your name" for element in app.text_input)
     assert not any("Sign in to access this page" in element.value for element in app.error)
@@ -49,7 +49,7 @@ def test_reviewer_can_open_the_role_filtered_navigation(monkeypatch, db):
     assert any("NagrikSetu" in item.value for item in app.markdown)
     assert any("Reviewer" in item.value for item in app.markdown)
     assert sum(item.value.count("Reviewer") for item in app.markdown) == 1
-    assert len(app.sidebar.get("caption")) == 0
+    assert len(app.sidebar.get("caption")) == 1
 
 
 def test_demo_staff_home_shows_preapproved_city_assignment_without_warning(monkeypatch, db):
@@ -85,7 +85,7 @@ def test_non_demo_staff_can_self_select_area_without_admin_approval(db):
     app.session_state["authenticated_user"] = account
     app.run()
     assert not app.exception
-    assert any("Select a service area below" in item.value for item in app.info)
+    assert any("Choose a service area from the sidebar" in item.value for item in app.info)
     app.selectbox(key="staff-area-select-state").select_index(0).run()
     app.selectbox(key="staff-area-select-city-mp").select_index(0).run()
     app.selectbox(key="staff-area-select-area-mp-gwalior").select_index(1).run()
